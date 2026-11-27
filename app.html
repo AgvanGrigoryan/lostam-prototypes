@@ -186,14 +186,14 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* sent */
-.center { min-height: 100%; display: flex; flex-direction: column; padding: 70px 22px 40px; gap: 20px; }
+.center { flex: 1 0 auto; display: flex; flex-direction: column; padding: 70px 22px 40px; gap: 20px; }
 .env { width: 112px; height: 112px; border-radius: 34px; background: var(--lm-grad); display: grid; place-items: center; margin: 24px 0 4px; box-shadow: 0 18px 40px rgb(10 79 92 / 0.28); animation: float 620ms cubic-bezier(0.34, 1.3, 0.64, 1) both; }
 .env svg { width: 56px; height: 56px; stroke: #fff; stroke-width: 1.6; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 @keyframes float { from { opacity: 0; transform: translateY(14px) scale(0.92); } to { opacity: 1; transform: none; } }
 .mail { font-weight: 650; color: var(--g-ink); overflow-wrap: anywhere; }
 .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .steps li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 12px; font-size: 14.5px; line-height: 1.4; align-items: start; }
-.steps li span:first-child { width: 30px; height: 30px; border-radius: 10px; background: var(--lm-soft); color: var(--lm-ink); display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+.steps li > span:first-child { width: 30px; height: 30px; border-radius: 10px; background: var(--lm-soft); color: var(--lm-ink); display: grid; place-items: center; font-weight: 700; font-size: 14px; }
 .links { display: grid; gap: 10px; margin-top: auto; }
 .resend { font-weight: 600; font-size: 15px; color: var(--brand-ink); padding: 10px; }
 .resend:disabled { color: var(--g-mut); cursor: default; }
@@ -252,7 +252,21 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .seg2 button { height: 48px; border-radius: 14px; background: var(--g-sur); box-shadow: inset 0 0 0 1px var(--g-line); font-weight: 600; font-size: 15px; }
 .seg2 button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--brand-ink); background: var(--brand-soft); color: var(--brand-ink); }
 .ok-ic { width: 96px; height: 96px; border-radius: 50%; background: #e3f4ec; color: var(--ok); display: grid; place-items: center; margin-top: 30px; animation: float 600ms cubic-bezier(0.34, 1.3, 0.64, 1) both; }
-.ok-ic svg { width: 48px; height: 48px; stroke-width: 2.2; }
+.app .ok-ic svg.i { width: 46px; height: 46px; stroke-width: 2.2; }
+.done-head { display: grid; justify-items: center; text-align: center; gap: 10px; padding-top: 10px; }
+.done-head .ok-ic { margin-top: 6px; }
+.steps.plain li > span:first-child { background: var(--g-fill); color: var(--g-ink); }
+.where { background: var(--g-sur); border-radius: 22px; padding: 16px; box-shadow: inset 0 0 0 1px var(--g-line); display: grid; gap: 14px; }
+.where h3 { font: 600 17px "Geologica", sans-serif; }
+.where .open { color: var(--ok); font-weight: 650; }
+.bring { display: flex; flex-wrap: wrap; gap: 8px; }
+.bring span { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 999px; background: var(--g-sur); box-shadow: inset 0 0 0 1px var(--g-line); font-size: 14px; }
+.inline-tag { display: inline-block; white-space: nowrap; font: 700 12px/1 var(--font); letter-spacing: 0.04em; color: #fff; background: var(--lm-tag); border-radius: 6px; padding: 4px 7px; vertical-align: 1px; }
+.alt { display: grid; grid-template-columns: 44px minmax(0, 1fr) 20px; gap: 12px; align-items: center; text-align: start; background: var(--g-sur); border-radius: 20px; padding: 14px; box-shadow: inset 0 0 0 1px var(--g-line); }
+.alt .oi { width: 44px; height: 44px; border-radius: 14px; background: var(--brand-soft); color: var(--brand-ink); display: grid; place-items: center; font-size: 22px; }
+.alt b { display: block; font-size: 15.5px; }
+.alt small { display: block; color: var(--g-mut); font-size: 13.5px; }
+.alt > svg.i { color: var(--g-mut); }
 
 /* custom picker (bottom sheet list) */
 .pick { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--g-sur); border-radius: 15px; padding: 14px 15px; box-shadow: inset 0 0 0 1px var(--g-line); text-align: start; font-size: 16px; color: var(--g-ink); }
@@ -366,13 +380,13 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
   const I = (k) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[k]}</svg>`;
   const SBAR = '<div class="island" aria-hidden="true"></div><div class="sbar" aria-hidden="true"><span>9:41</span><span><svg viewBox="0 0 27 12"><rect x=".5" y=".5" width="22" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="17" height="8" rx="2"/><rect x="24" y="4" width="2" height="4" rx="1" opacity=".4"/></svg></span></div>';
   const VENUES = {
-    sever: { name: "ТЦ «Северный»", primary: "#1f4e8c", accent: "#5d86c4", cover: "img/cover.webp", hours: "до 22:00", pre: "SEV", place: "1 этаж, у информационной стойки", tel: "+374 10 000 000",
+    sever: { name: "ТЦ «Северный»", primary: "#1f4e8c", accent: "#5d86c4", cover: "img/cover.webp", hours: "до 22:00", pre: "SEV", place: "1 этаж, у информационной стойки", tel: "+374 10 000 000", addr: "Ереван, Северный проспект (демо)",
       logo: '<svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="14" fill="#1f4e8c"/><path d="M15 6l4.5 13L15 16l-4.5 3z" fill="#fff"/></svg>' },
-    plaza: { name: "Отель «Демо Плаза»", primary: "#7b1e3a", accent: "#c9a227", cover: null, hours: "круглосуточно", pre: "DPZ", place: "стойка регистрации, лобби", tel: "+374 10 000 000",
+    plaza: { name: "Отель «Демо Плаза»", primary: "#7b1e3a", accent: "#c9a227", cover: null, hours: "круглосуточно", pre: "DPZ", place: "стойка регистрации, лобби", tel: "+374 10 000 000", addr: "Ереван, центр (демо)",
       logo: '<svg viewBox="0 0 136 30"><text x="0" y="21" font-family="Georgia, serif" font-size="16" letter-spacing="2" fill="#7b1e3a">DEMO</text><text x="62" y="21" font-family="Georgia, serif" font-size="16" letter-spacing="2" fill="#c9a227">PLAZA</text></svg>' },
-    puls: { name: "Фитнес-клуб «Пульс»", primary: "#a3e635", accent: "#1c2a05", cover: null, hours: "до 23:00", pre: "PLS", place: "ресепшен, 1 этаж", tel: "+374 10 000 000",
+    puls: { name: "Фитнес-клуб «Пульс»", primary: "#a3e635", accent: "#1c2a05", cover: null, hours: "до 23:00", pre: "PLS", place: "ресепшен, 1 этаж", tel: "+374 10 000 000", addr: "Ереван, Арабкир (демо)",
       logo: '<svg viewBox="0 0 30 30"><rect width="30" height="30" rx="8" fill="#1c2a05"/><path d="M4 16h5l3-7 4 13 3-6h7" fill="none" stroke="#a3e635" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' },
-    fest: { name: "Фестиваль «Летние вечера»", primary: "#d6246e", accent: "#ff8a00", cover: null, hours: "до 02:00", pre: "LVR", place: "шатёр информации у главной сцены", tel: "+374 10 000 000",
+    fest: { name: "Фестиваль «Летние вечера»", primary: "#d6246e", accent: "#ff8a00", cover: null, hours: "до 02:00", pre: "LVR", place: "шатёр информации у главной сцены", tel: "+374 10 000 000", addr: "Ереван, Лебединое озеро (демо)",
       logo: '<svg viewBox="0 0 30 30"><defs><linearGradient id="fg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a00"/><stop offset="1" stop-color="#d6246e"/></linearGradient></defs><circle cx="15" cy="15" r="14" fill="url(#fg)"/><circle cx="15" cy="17" r="5.5" fill="#fff"/><path d="M15 5v3M7 9l2 2M23 9l-2 2" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>' }
   };
   const CATS = [["electronics", "Электроника"], ["keys", "Ключи"], ["bags", "Сумки"], ["documents", "Документы"], ["clothing", "Одежда"], ["accessories", "Аксессуары"]];
@@ -405,8 +419,8 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
   const SCREENS = [
     ["search", "Поиск на странице площадки", "Гость"], ["item", "Карточка вещи", "Гость"], ["form", "Заявка «Это моя вещь»", "Гость"], ["formerr", "Заявка с ошибками", "Гость"],
     ["sent", "«Проверьте почту»", "Гость"], ["email", "Письмо со ссылкой", "Почта"],
-    ["s_sub", "Моя заявка: подана", "Статус"], ["s_rev", "На проверке", "Статус"], ["s_ok", "Одобрена: забрать или доставка", "Статус"],
-    ["delivery", "Запрос доставки", "Доставка"], ["s_wait", "Ждём цену", "Доставка"], ["s_price", "Цена готова", "Доставка"], ["pay", "Оплата (демо)", "Доставка"], ["s_sent", "Отправлено", "Доставка"],
+    ["s_sub", "Моя заявка: подана", "Статус"], ["s_rev", "На проверке", "Статус"], ["s_ok", "Одобрена: забрать или доставка", "Статус"], ["pickup", "Забрать в бюро", "Статус"],
+    ["delivery", "Запрос доставки", "Доставка"], ["s_wait", "Ждём цену", "Доставка"], ["s_price", "Цена готова", "Доставка"], ["pay", "Оплата (демо)", "Доставка"], ["paid", "Оплачено", "Доставка"], ["s_sent", "Отправлено", "Доставка"],
     ["s_done", "Выдана лично", "Итог"], ["s_rej", "Отклонена", "Итог"]
   ];
   const NOTES = {
@@ -422,6 +436,8 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
     delivery: ["Запрос доставки", ["Страна и город — свой список снизу экрана, с поиском страны; выглядит одинаково на любом телефоне.", "Страна → цена только для неё, с весом (ваше решение 10).", "По Армении — Ереван или другой город.", "Условия свёрнуты, согласие галочкой."], "Сервер: всё есть."],
     s_wait: ["Ждём цену", ["Бюро взвесит посылку и пришлёт цену письмом с кнопкой «Оплатить»."], "Сервер: всё есть."],
     s_price: ["Цена готова", ["Сумма крупно, из чего состоит, до какого числа действует.", "Оплатить самому или отправить ссылку другому человеку."], "Сервер: всё есть."],
+    pickup: ["Забрать в бюро", ["Куда идти, часы сегодня, телефон бюро — всё на одном экране.", "Что взять: любой документ с фото.", "В бюро: назвать номер вещи, показать документ, сотрудник сверит приметы.", "Внизу «Как пройти» (откроет карту), рядом — переход на доставку, если прийти не получится."], "Сервер: адрес, контакты, часы и срок хранения уже есть у площадки."],
+    paid: ["Оплачено", ["Галочка, сумма и из чего она состоит, время, отметка демо.", "«Что дальше» — три шага до получения.", "Кнопка «К моей заявке» закреплена внизу."], "Сервер: всё есть."],
     pay: ["Оплата", ["Демо-экран до подключения банка: явная метка «деньги не списываются»."], "Сервер: демо-оплата есть; банк — после юрлица."],
     s_sent: ["Отправлено", ["Перевозчик и трек-номер, который можно выделить и скопировать."], "Сервер: всё есть."],
     s_done: ["Выдана", ["Спокойный итог, без лишних кнопок."], "Сервер: всё есть."],
@@ -521,7 +537,7 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
       s_sub: `<div class="state"><span class="pill">${I("check")}Почта подтверждена</span><h2>Заявка у бюро</h2><p>Сотрудник сверит ваши ответы с вещью. Обычно это занимает до одного дня — мы напишем на почту.</p></div>`,
       s_rev: `<div class="state"><h2>Сотрудник проверяет</h2><p>Сверяет приметы с вещью. Если понадобится уточнение, напишет сюда и на почту.</p></div>${staff("Уточните, пожалуйста: какой рисунок на обоях телефона?")}`,
       s_ok: `<div class="state good"><h2>Вещь ваша</h2><p>Выберите, как её получить.</p></div>${staff("Приметы совпали. Можно забрать в бюро или заказать доставку.")}
-        <div class="choice"><button class="opt tap" data-a="pickup"><span class="oi">${I("desk")}</span><span><b>Забрать в бюро</b><small>${esc(v.place)}, ${v.hours}. Возьмите документ с фото.</small></span>${I("fwd")}</button>
+        <div class="choice"><button class="opt tap" data-go="pickup"><span class="oi">${I("desk")}</span><span><b>Забрать в бюро</b><small>${esc(v.place)}, ${v.hours}. Возьмите документ с фото.</small></span>${I("fwd")}</button>
         <button class="opt tap" data-go="delivery"><span class="oi">${I("truck")}</span><span><b>Получить доставкой</b><small>По Еревану от 2 500 драм за посылку до 5 кг</small></span>${I("fwd")}</button></div>`,
       s_wait: `<div class="state"><span class="pill">${I("truck")}Доставка запрошена</span><h2>Ждём цену</h2><p>Бюро упакует и взвесит вещь, затем пришлёт цену письмом с кнопкой «Оплатить». Обычно в течение дня.</p></div>
         <div class="kv"><div>${I("pin")}<span>Ереван, ул. Абовяна<small>Курьер, получатель ${esc((st.form.name || "Анна Карапетян"))}</small></span></div></div>`,
@@ -577,12 +593,33 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
       <div class="trust"><span class="gem"></span><span><b>Оплата через lost.am.</b> Адрес и контакты на этой странице не показываются. Если заказ отменят, деньги вернутся.</span></div>
     </div><div class="dock"><button class="cta tap" data-a="paynow">${I("card")}Оплатить 2 500 драм</button></div>`;
   }
+  function pickup() {
+    const it = IT(), v = V();
+    return `${bar("s_ok", "Забрать в бюро")}<div class="body">
+      <div><h1 class="h1">Заберите вещь в бюро</h1><p class="sub">Вещь отложена для вас и ждёт в бюро до 22 февраля.</p></div>${mini()}
+      <div class="where"><h3>Куда идти</h3>
+        <div class="ct"><span class="ci">${I("desk")}</span><span><b style="font-size:16px">${esc(v.place)}</b><small>${esc(v.name)}, ${esc(v.addr)}</small></span></div>
+        <div class="ct"><span class="ci">${I("clock")}</span><span><b style="font-size:16px"><span class="open">Открыто</span>, сегодня ${v.hours}</b><small>Бюро находок</small></span></div>
+        <div class="ct"><span class="ci">${I("phone")}</span><span><b>${v.tel}</b><small>Если не найдёте бюро — позвоните</small></span></div>
+      </div>
+      <div class="fs"><p class="flabel">Что взять с собой</p><div class="bring"><span>${I("id")}Паспорт</span><span>${I("id")}ID-карта</span><span>${I("id")}Водительское удостоверение</span></div><p class="sub" style="margin-top:0">Подойдёт любой документ с фото на ваше имя.</p></div>
+      <div class="fs"><p class="flabel">В бюро</p><ol class="steps plain"><li><span>1</span><span>Назовите номер вещи <span class="inline-tag">${v.pre}-${it.n}</span></span></li><li><span>2</span><span>Покажите документ с фото.</span></li><li><span>3</span><span>Сотрудник сверит приметы и отдаст вещь.</span></li></ol></div>
+      <div class="trust"><span class="gem"></span><span><b>Отдадут только вам.</b> Не можете прийти сами — закажите доставку.</span></div>
+      <button class="alt tap" data-go="delivery"><span class="oi">${I("truck")}</span><span><b>Получить доставкой</b><small>По Еревану от 2 500 драм</small></span>${I("fwd")}</button>
+    </div><div class="dock"><button class="cta tap" data-a="route">${I("pin")}Как пройти</button></div>`;
+  }
   function paid() {
-    return `${bar("s_price", "Оплата доставки")}<div class="center" style="padding-top:8px;align-items:flex-start"><div class="ok-ic">${I("check")}</div><div><h1 class="h1">Оплачено</h1><p class="sub">Бюро отправит вещь и пришлёт номер отслеживания на почту.</p></div><div class="links"><button class="cta tap" data-go="s_sent">К моей заявке</button></div></div>`;
+    const it = IT(), v = V();
+    return `${bar("s_price", "Оплата доставки")}<div class="body">
+      <div class="done-head"><div class="ok-ic">${I("check")}</div><h1 class="h1">Оплачено</h1><p class="sub" style="margin-top:0">Доставка вещи ${v.pre}-${it.n} оплачена. Чек отправлен на почту.</p></div>
+      <div class="kv"><div>${I("card")}<span>2 500 драм<small>Курьер по Еревану 1 500 + сбор lost.am 1 000</small></span></div><div>${I("clock")}<span>Сегодня, 14:32<small>Время оплаты</small></span></div><div>${I("alert")}<span>Демо-оплата<small>Деньги не списывались</small></span></div></div>
+      <div class="fs"><p class="flabel">Что дальше</p><ol class="steps"><li><span>1</span><span>Бюро упакует и отправит вещь — обычно в течение дня.</span></li><li><span>2</span><span>Мы пришлём номер отслеживания на почту.</span></li><li><span>3</span><span>Курьер позвонит перед доставкой.</span></li></ol></div>
+      <div class="trust"><span class="gem"></span><span><b>Оплата через lost.am.</b> Если доставку отменят, деньги вернутся.</span></div>
+    </div><div class="dock"><button class="cta tap" data-go="s_sent">К моей заявке</button></div>`;
   }
 
-  const R = { search, form, formerr: form, sent, email, delivery, pay, paid, s_sub: () => status("s_sub"), s_rev: () => status("s_rev"), s_ok: () => status("s_ok"), s_wait: () => status("s_wait"), s_price: () => status("s_price"), s_sent: () => status("s_sent"), s_done: () => status("s_done"), s_rej: () => status("s_rej") };
-  const ORDER = ["search", "item", "form", "formerr", "sent", "email", "s_sub", "s_rev", "s_ok", "delivery", "s_wait", "s_price", "pay", "paid", "s_sent", "s_done", "s_rej"];
+  const R = { search, form, formerr: form, sent, email, delivery, pay, paid, pickup, s_sub: () => status("s_sub"), s_rev: () => status("s_rev"), s_ok: () => status("s_ok"), s_wait: () => status("s_wait"), s_price: () => status("s_price"), s_sent: () => status("s_sent"), s_done: () => status("s_done"), s_rej: () => status("s_rej") };
+  const ORDER = ["search", "item", "form", "formerr", "sent", "email", "s_sub", "s_rev", "s_ok", "pickup", "delivery", "s_wait", "s_price", "pay", "paid", "s_sent", "s_done", "s_rej"];
   let current = null;
   function show(name, dir) {
     const prev = current;
@@ -703,6 +740,7 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
     if (a === "pickup") { b.querySelector("small").textContent = "Покажите в бюро номер вещи " + V().pre + "-" + st.item + " и документ с фото."; return; }
     if (a === "share") { b.textContent = "Ссылка для оплаты скопирована"; return; }
     if (a === "paynow") { b.classList.add("loading"); b.innerHTML = '<span class="spin"></span>Оплачиваем'; setTimeout(() => show("paid"), 800); return; }
+    if (a === "route") { b.innerHTML = `${I("pin")}Откроется карта: ${esc(V().addr)}`; return; }
     if (a === "call") { b.innerHTML = `${I("phone")}${V().tel}`; return; }
     if (a === "withdraw") { b.textContent = "Чтобы отозвать, подтвердите на следующем шаге"; return; }
   });
