@@ -1,0 +1,837 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#f5f6f8">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="lost.am">
+<meta name="robots" content="noindex, nofollow">
+<style>html{-webkit-text-size-adjust:100%}body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
+</head><body>
+<title>lost.am: путь гостя</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Noto+Sans+Armenian:wght@400;500;600;700&display=swap">
+<style>
+/* Board: screen list and notes on the left, the live phone on the right. The phone walks the whole guest path.
+   Venue colour drives actions; lost.am (Sevan) owns the tag, progress, trust and attribution. */
+:root { --bg: #eceef1; --ink: #15181c; --mut: #5a636e; --card: #ffffff; --line: #d8dde3; --font: "Inter", "Noto Sans Armenian", system-ui, sans-serif; --disp: "Geologica", "Noto Sans Armenian", system-ui, sans-serif; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0f1215; --ink: #e8ecf0; --mut: #9ea8b3; --card: #181c21; --line: #29303a; color-scheme: dark; } }
+:root[data-theme="dark"] { --bg: #0f1215; --ink: #e8ecf0; --mut: #9ea8b3; --card: #181c21; --line: #29303a; color-scheme: dark; }
+* { box-sizing: border-box; }
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+body { background: var(--bg); color: var(--ink); font: 400 15px/1.5 var(--font); }
+.page { max-width: 1240px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 36px 64px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; }
+.page > * { min-width: 0; }
+.intro h1 { margin: 0; font: 600 clamp(26px, 3.6vw, 40px)/1.08 var(--disp); letter-spacing: -0.025em; }
+.intro p { margin: 12px 0 0; color: var(--mut); max-width: 78ch; font-size: 16px; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+@media (min-width: 1000px) { .layout { grid-template-columns: minmax(0, 1fr) 410px; align-items: start; } .phone-col { position: sticky; top: 16px; order: 2; } }
+.panel { background: var(--card); border-radius: 20px; padding: 18px 20px; box-shadow: inset 0 0 0 1px var(--line); display: grid; gap: 12px; min-width: 0; }
+.panel h2 { margin: 0; font: 600 18px/1.2 var(--disp); letter-spacing: -0.01em; }
+.side { display: grid; gap: 18px; min-width: 0; }
+.vsw { display: flex; flex-wrap: wrap; gap: 6px; }
+.vsw button, .jump button { font: 500 14px var(--font); color: var(--ink); background: var(--card); border: 0; box-shadow: inset 0 0 0 1px var(--line); border-radius: 999px; padding: 8px 13px 8px 9px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; touch-action: manipulation; }
+.vsw button i { width: 16px; height: 16px; border-radius: 50%; }
+.vsw button[aria-pressed="true"], .jump button[aria-current="true"] { box-shadow: inset 0 0 0 2px var(--ink); font-weight: 600; }
+.jump { display: grid; gap: 6px; counter-reset: j; }
+.jump button { border-radius: 12px; padding: 9px 12px; justify-content: flex-start; text-align: start; width: 100%; }
+.jump button small { color: var(--mut); font-weight: 400; margin-left: auto; }
+.jump .grp { font-size: 12.5px; color: var(--mut); margin: 6px 2px 0; }
+.note h3 { margin: 0; font: 600 17px var(--disp); }
+.note ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 14.5px; }
+.note .srv { font-size: 13.5px; color: var(--mut); margin: 0; padding-top: 8px; border-top: 1px solid var(--line); }
+.fillbtn { justify-self: start; font: 600 14px var(--font); color: var(--ink); background: var(--bg); border: 0; border-radius: 12px; padding: 9px 14px; cursor: pointer; }
+button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.phone { width: 100%; max-width: 390px; margin: 0 auto; height: min(844px, 92vh); min-height: 680px; border-radius: 54px; padding: 10px; background: #0a0b0e; box-shadow: 0 1px 0 1px #2b2e35 inset, 0 30px 70px rgb(10 14 22 / 0.26), 0 6px 18px rgb(10 14 22 / 0.16); }
+
+/* ================= guest app ================= */
+.app { --g-bg: #f5f6f8; --g-sur: #ffffff; --g-ink: #14161a; --g-mut: #5b636d; --g-line: #e4e7eb; --g-fill: #eef0f3; --ok: #157f4f; --err: #b42318; --err-soft: #fdecea;
+  --lm: #0e6673; --lm-ink: #0c5f6b; --lm-soft: #e6f3f3; --lm-grad: linear-gradient(135deg, #63c2bd 0%, #1d8a93 45%, #0a4f5c 100%); --lm-tag: linear-gradient(135deg, #12707d, #0a4f5c);
+  position: relative; height: 100%; border-radius: 44px; overflow: hidden; isolation: isolate; background: var(--g-bg); color: var(--g-ink); font: 400 16px/1.45 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, "Noto Sans Armenian", sans-serif; }
+.app * { box-sizing: border-box; }
+:where(.app) button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+:where(.app) :is(input, textarea, select) { font: inherit; font-size: 16px; color: inherit; }
+:where(.app) :is(h1, h2, h3, h4, p) { margin: 0; }
+.app [hidden] { display: none !important; }
+.app svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.app :focus-visible { outline: 3px solid var(--brand-ink); outline-offset: 2px; }
+.tap { transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 220ms ease, color 220ms ease, box-shadow 220ms ease; }
+.tap:active { transform: scale(0.97); }
+.scr { position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; background: var(--g-bg); display: flex; flex-direction: column; }
+.scr > * { flex-shrink: 0; }
+.scr::-webkit-scrollbar { display: none; }
+.scr.in { animation: inR 360ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+.scr.back { animation: inL 360ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+@keyframes inR { from { opacity: 0.4; transform: translateX(40px); } to { opacity: 1; transform: none; } }
+@keyframes inL { from { opacity: 0.4; transform: translateX(-40px); } to { opacity: 1; transform: none; } }
+.sbar { position: absolute; inset: 0 0 auto; height: 50px; z-index: 80; display: flex; align-items: center; justify-content: space-between; padding: 6px 30px 0 34px; font: 600 15px/1 -apple-system, "Inter", sans-serif; color: var(--sbar, #14161a); pointer-events: none; }
+.sbar svg { height: 12px; width: auto; fill: currentColor; }
+.island { position: absolute; top: 11px; left: 50%; width: 114px; height: 33px; margin-left: -57px; background: #000; border-radius: 20px; z-index: 81; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.pad { padding-inline: 18px; }
+
+/* compact venue bar on inner screens */
+.bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 10px; padding: 54px 14px 10px; background: rgb(245 246 248 / 0.82); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); }
+.back { width: 42px; height: 42px; border-radius: 50%; background: var(--g-sur); display: grid; place-items: center; font-size: 20px; box-shadow: inset 0 0 0 1px var(--g-line); flex: none; }
+.bar .vl { height: 34px; min-width: 34px; max-width: 110px; border-radius: 10px; background: #fff; display: grid; place-items: center; padding: 0 6px; box-shadow: inset 0 0 0 1px var(--g-line); }
+.bar .vl svg { height: 22px; width: auto; }
+.bar .vn { font-weight: 600; font-size: 14.5px; line-height: 1.2; min-width: 0; }
+.bar .vn small { display: block; font-weight: 400; color: var(--g-mut); font-size: 12.5px; }
+.lmini { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--lm-ink); }
+.gem { display: inline-block; width: 16px; height: 16px; border-radius: 5px; background: var(--lm-grad); flex: none; }
+
+/* search screen (from the agreed page) */
+.hdr { position: relative; color: var(--on-hdr, #fff); padding: 60px 18px 58px; overflow: hidden; min-height: 262px; display: flex; flex-direction: column; }
+.hdr .bgimg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.hdr .tint { position: absolute; inset: 0; }
+.hdr > *:not(.bgimg):not(.tint) { position: relative; z-index: 1; }
+.top { display: flex; align-items: center; gap: 8px; }
+.lmark { height: 30px; border-radius: 999px; padding: 0 11px 0 7px; display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 700; background: color-mix(in srgb, var(--on-hdr) 14%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--on-hdr) 22%, transparent); }
+.lang { margin-left: auto; height: 30px; border-radius: 999px; padding: 0 11px; font-size: 13px; font-weight: 600; background: color-mix(in srgb, var(--on-hdr) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--on-hdr) 22%, transparent); }
+.venue { margin-top: auto; padding-top: 24px; display: flex; align-items: center; gap: 12px; }
+.vlogo { height: 48px; min-width: 48px; max-width: 150px; border-radius: 14px; background: #fff; display: grid; place-items: center; padding: 0 10px; box-shadow: 0 6px 18px rgb(0 0 0 / 0.22); flex: none; }
+.vlogo svg { height: 30px; width: auto; display: block; }
+.vname { font-weight: 650; font-size: 17px; line-height: 1.2; }
+.vopen { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; margin-top: 3px; }
+.vopen i { width: 7px; height: 7px; border-radius: 50%; background: #45d98a; box-shadow: 0 0 0 3px rgb(69 217 138 / 0.3); }
+.hdr h1 { margin-top: 14px; font: 600 29px/1.06 "Geologica", "Noto Sans Armenian", sans-serif; letter-spacing: -0.028em; max-width: 16ch; text-wrap: balance; }
+.sdock { margin-top: -30px; position: relative; z-index: 3; }
+.search { display: flex; align-items: center; gap: 10px; height: 58px; border-radius: 19px; background: var(--g-sur); padding: 0 16px; color: var(--g-mut); font-size: 21px; box-shadow: 0 1px 2px rgb(20 22 26 / 0.06), 0 12px 30px rgb(20 22 26 / 0.12); }
+.search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: transparent; color: var(--g-ink); }
+.chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 16px -18px 0; padding: 1px 18px 3px; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent); }
+.chips::-webkit-scrollbar { display: none; }
+.chip { flex: none; height: 40px; border-radius: 999px; padding: 0 15px; display: inline-flex; align-items: center; gap: 7px; font-size: 14.5px; font-weight: 550; background: var(--g-sur); box-shadow: inset 0 0 0 1px var(--g-line); }
+.chip svg.i { font-size: 17px; }
+.chip[aria-pressed="true"] { background: var(--brand); color: var(--on-brand); box-shadow: none; }
+.day { font: 600 18px/1.2 "Geologica", sans-serif; letter-spacing: -0.015em; margin: 18px 0 12px; display: flex; gap: 8px; align-items: baseline; }
+.day small { font: 500 13px var(--font); color: var(--g-mut); }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 10px; }
+.it { display: grid; gap: 7px; text-align: start; }
+.ph { position: relative; aspect-ratio: 1; border-radius: 20px; overflow: hidden; background: var(--g-fill); color: var(--g-mut); }
+.ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.np { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 6px; text-align: center; padding: 12px; }
+.np svg.i { font-size: 34px; opacity: 0.6; }
+.np span { font-size: 11.5px; font-weight: 500; line-height: 1.3; }
+.tag { position: absolute; left: 8px; bottom: 8px; height: 24px; padding: 0 9px 0 18px; border-radius: 7px 12px 12px 7px; background: var(--lm-tag); color: #fff; font: 700 11.5px/24px var(--font); letter-spacing: 0.04em; font-variant-numeric: tabular-nums; box-shadow: 0 2px 8px rgb(0 0 0 / 0.18), inset 0 1px 0 rgb(255 255 255 / 0.18); }
+.tag::before { content: ""; position: absolute; left: 7px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: var(--g-bg); }
+.it h3 { font-size: 14.5px; font-weight: 600; line-height: 1.28; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.it p { font-size: 13px; color: var(--g-mut); margin-top: -3px; }
+
+/* sheet */
+.scrim { position: absolute; inset: 0; z-index: 60; background: rgb(8 12 18 / 0.42); opacity: 0; pointer-events: none; }
+.sheet-fill { position: absolute; left: 0; right: 0; bottom: 0; height: 0; pointer-events: none; }
+.sheet { position: absolute; z-index: 61; left: 0; right: 0; bottom: 0; max-height: calc(100% - 60px); overflow-y: auto; scrollbar-width: none; background: var(--g-sur); border-radius: 30px 30px 0 0; padding: 10px 18px 30px; transform: translate3d(0, 110%, 0); will-change: transform; }
+.sheet::-webkit-scrollbar { display: none; }
+.app.open .scrim { pointer-events: auto; }
+.grab { width: 38px; height: 5px; border-radius: 3px; background: var(--g-line); margin: 0 auto 12px; position: relative; }
+.grab::before { content: ""; position: absolute; inset: -14px -60px; }
+.grab, .sph, .shd, .pk-h, .ed-bar, .ed-grab { touch-action: none; cursor: grab; }
+.dragging, .dragging * { cursor: grabbing !important; user-select: none; }
+.sph { position: relative; aspect-ratio: 4 / 3; border-radius: 22px; overflow: hidden; background: var(--g-fill); color: var(--g-mut); }
+.sph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sph .tag { left: 12px; bottom: 12px; height: 28px; line-height: 28px; font-size: 12.5px; }
+.shd { display: flex; gap: 12px; align-items: flex-start; margin-top: 16px; }
+.shd h3 { flex: 1; font: 600 22px/1.15 "Geologica", "Noto Sans Armenian", sans-serif; letter-spacing: -0.02em; }
+.x { width: 36px; height: 36px; border-radius: 50%; background: var(--g-fill); display: grid; place-items: center; font-size: 18px; flex: none; }
+.facts { display: grid; gap: 10px; margin: 14px 0 18px; font-size: 15px; }
+.facts div { display: flex; gap: 10px; align-items: center; }
+.facts svg.i { font-size: 19px; color: var(--g-mut); }
+.cta { width: 100%; height: 56px; border-radius: 18px; background: var(--brand); color: var(--on-brand); font-weight: 650; font-size: 17px; box-shadow: 0 10px 24px var(--brand-shadow); display: flex; align-items: center; justify-content: center; gap: 8px; }
+.cta.ghost { background: var(--g-sur); color: var(--g-ink); box-shadow: inset 0 0 0 1px var(--g-line); }
+.trust { display: flex; gap: 10px; align-items: flex-start; background: var(--lm-soft); border-radius: 16px; padding: 12px 14px; font-size: 13.5px; line-height: 1.42; }
+.trust .gem { width: 20px; height: 20px; border-radius: 6px; margin-top: 1px; }
+.trust b { color: var(--lm-ink); }
+
+/* form */
+.body { padding: 4px 18px 28px; display: grid; gap: 22px; flex: 1 0 auto; align-content: start; }
+.h1 { font: 600 27px/1.1 "Geologica", "Noto Sans Armenian", sans-serif; letter-spacing: -0.025em; }
+.sub { color: var(--g-mut); font-size: 15px; margin-top: 6px; }
+.mini { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; align-items: center; background: var(--g-sur); border-radius: 18px; padding: 8px; box-shadow: inset 0 0 0 1px var(--g-line); }
+.mini .ph { aspect-ratio: 1; border-radius: 13px; }
+.mini .ph .np span { display: none; }
+.mini h3 { font-size: 15px; font-weight: 600; line-height: 1.25; }
+.mini p { font-size: 13px; color: var(--g-mut); display: flex; align-items: center; gap: 6px; margin-top: 3px; }
+.mini .tg { font: 700 11px var(--font); letter-spacing: 0.04em; color: #fff; background: var(--lm-tag); border-radius: 6px; padding: 2px 6px; }
+.fs { border: 0; margin: 0; padding: 0; display: grid; gap: 14px; min-width: 0; }
+.fs legend { padding: 0; font: 600 17px/1.25 "Geologica", sans-serif; letter-spacing: -0.01em; margin-bottom: 2px; }
+.fld { display: grid; gap: 6px; }
+.fld label { font-weight: 600; font-size: 15px; }
+.fld label small { font-weight: 400; color: var(--g-mut); }
+.fld select { appearance: none; -webkit-appearance: none; padding-right: 46px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b636d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; background-size: 20px; cursor: pointer; }
+.fld input, .fld textarea, .fld select { width: 100%; border: 0; outline: none; background: var(--g-sur); border-radius: 15px; padding: 14px 15px; box-shadow: inset 0 0 0 1px var(--g-line); transition: box-shadow 180ms ease; color: var(--g-ink); }
+.fld textarea { min-height: 96px; resize: none; line-height: 1.45; }
+.fld :is(input, textarea, select):focus { box-shadow: inset 0 0 0 2px var(--brand-ink); }
+.fld .help { font-size: 13px; color: var(--g-mut); line-height: 1.4; }
+.fld.bad :is(input, textarea, select) { box-shadow: inset 0 0 0 2px var(--err); background: var(--err-soft); }
+.fld .errm { display: none; font-size: 13.5px; color: var(--err); font-weight: 500; align-items: center; gap: 6px; }
+.fld.bad .errm { display: flex; }
+.summary { display: grid; gap: 6px; background: var(--err-soft); color: var(--err); border-radius: 16px; padding: 14px; font-size: 14px; }
+.summary b { font-size: 15px; }
+.summary a { color: var(--err); font-weight: 600; }
+.rules { background: var(--g-sur); border-radius: 16px; box-shadow: inset 0 0 0 1px var(--g-line); }
+.rules summary { list-style: none; cursor: pointer; padding: 14px 15px; display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; }
+.rules summary::-webkit-details-marker { display: none; }
+.rules summary .ch { margin-left: auto; transition: transform 220ms ease; color: var(--g-mut); }
+.rules[open] summary .ch { transform: rotate(180deg); }
+.rules .txt { padding: 0 15px 14px; font-size: 14px; color: var(--g-mut); display: grid; gap: 6px; }
+.check { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 12px; align-items: start; font-size: 14.5px; line-height: 1.42; cursor: pointer; }
+.check input { appearance: none; width: 26px; height: 26px; border-radius: 8px; box-shadow: inset 0 0 0 2px var(--g-line); background: var(--g-sur); margin: 0; display: grid; place-items: center; cursor: pointer; transition: background 160ms ease, box-shadow 160ms ease; }
+.check input:checked { background: var(--brand); box-shadow: none; }
+.check input:checked::after { content: ""; width: 7px; height: 12px; border: solid var(--on-brand); border-width: 0 2.5px 2.5px 0; transform: translateY(-1px) rotate(45deg); }
+.check.bad input { box-shadow: inset 0 0 0 2px var(--err); }
+.dock { position: sticky; z-index: 30; bottom: 0; margin-top: auto; padding: 12px 16px 30px; background: rgb(255 255 255 / 0.8); -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%); box-shadow: inset 0 1px 0 rgb(0 0 0 / 0.05); }
+.cta.loading { opacity: 0.85; pointer-events: none; }
+.spin { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid currentColor; border-right-color: transparent; animation: spin 700ms linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* sent */
+.center { min-height: 100%; display: flex; flex-direction: column; padding: 70px 22px 40px; gap: 20px; }
+.env { width: 112px; height: 112px; border-radius: 34px; background: var(--lm-grad); display: grid; place-items: center; margin: 24px 0 4px; box-shadow: 0 18px 40px rgb(10 79 92 / 0.28); animation: float 620ms cubic-bezier(0.34, 1.3, 0.64, 1) both; }
+.env svg { width: 56px; height: 56px; stroke: #fff; stroke-width: 1.6; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes float { from { opacity: 0; transform: translateY(14px) scale(0.92); } to { opacity: 1; transform: none; } }
+.mail { font-weight: 650; color: var(--g-ink); overflow-wrap: anywhere; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.steps li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 12px; font-size: 14.5px; line-height: 1.4; align-items: start; }
+.steps li span:first-child { width: 30px; height: 30px; border-radius: 10px; background: var(--lm-soft); color: var(--lm-ink); display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+.links { display: grid; gap: 10px; margin-top: auto; }
+.resend { font-weight: 600; font-size: 15px; color: var(--brand-ink); padding: 10px; }
+.resend:disabled { color: var(--g-mut); cursor: default; }
+
+/* email */
+.inbox { padding: 56px 0 30px; min-height: 100%; background: #f2f3f5; }
+.inbox .ih { display: flex; align-items: center; gap: 10px; padding: 0 16px 12px; font-weight: 600; }
+.inbox .ih .back { box-shadow: none; }
+.letter { margin: 0 12px; background: #fff; border-radius: 22px; overflow: hidden; box-shadow: 0 1px 3px rgb(0 0 0 / 0.06); }
+.lh { padding: 16px; border-bottom: 1px solid var(--g-line); display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; align-items: center; }
+.lh .av { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: #fff; box-shadow: inset 0 0 0 1px var(--g-line); }
+.lh .av svg { height: 22px; width: auto; }
+.lh b { font-size: 14.5px; display: block; }
+.lh small { color: var(--g-mut); font-size: 12.5px; }
+.lbody { padding: 18px 18px 22px; display: grid; gap: 14px; font-size: 15px; line-height: 1.5; }
+.lbody h2 { font: 600 21px/1.2 "Geologica", sans-serif; letter-spacing: -0.015em; }
+.lbody .cta { height: 52px; }
+.lfoot { display: flex; gap: 8px; align-items: center; font-size: 12.5px; color: var(--g-mut); padding-top: 12px; border-top: 1px solid var(--g-line); }
+
+/* status */
+.track { background: var(--g-sur); border-radius: 22px; padding: 16px; box-shadow: inset 0 0 0 1px var(--g-line); display: grid; gap: 14px; }
+.track .row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.track .row i { height: 6px; border-radius: 3px; background: var(--g-line); position: relative; overflow: hidden; }
+.track .row i::after { content: ""; position: absolute; inset: 0; background: var(--lm-grad); transform: scaleX(0); transform-origin: left; transition: transform 700ms cubic-bezier(0.23, 1, 0.32, 1); }
+.track .row i.on::after { transform: none; }
+.track .row i.now::after { transform: scaleX(0.55); }
+.track .lbls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; font-size: 12px; color: var(--g-mut); }
+.track .lbls span.on { color: var(--lm-ink); font-weight: 650; }
+.state { display: grid; gap: 8px; }
+.state h2 { font: 600 23px/1.15 "Geologica", "Noto Sans Armenian", sans-serif; letter-spacing: -0.022em; }
+.state p { color: var(--g-mut); font-size: 15px; }
+.state.good h2 { color: var(--ok); }
+.state.bad h2 { color: var(--err); }
+.pill { display: inline-flex; align-items: center; gap: 6px; height: 28px; border-radius: 999px; padding: 0 11px; font-size: 13px; font-weight: 650; background: var(--lm-soft); color: var(--lm-ink); justify-self: start; }
+.msg { background: var(--g-sur); border-radius: 18px 18px 18px 6px; padding: 12px 14px; box-shadow: inset 0 0 0 1px var(--g-line); font-size: 15px; display: grid; gap: 4px; }
+.msg small { color: var(--g-mut); font-size: 12.5px; }
+.choice { display: grid; gap: 10px; }
+.opt { display: grid; grid-template-columns: 44px minmax(0, 1fr) 20px; gap: 12px; align-items: center; text-align: start; background: var(--g-sur); border-radius: 20px; padding: 14px; box-shadow: inset 0 0 0 1px var(--g-line); }
+.opt .oi { width: 44px; height: 44px; border-radius: 14px; background: var(--brand-soft); color: var(--brand-ink); display: grid; place-items: center; font-size: 22px; }
+.opt b { display: block; font-size: 16px; font-weight: 650; }
+.opt small { color: var(--g-mut); font-size: 13.5px; line-height: 1.35; display: block; }
+.opt > svg.i { color: var(--g-mut); }
+.price { background: var(--g-sur); border-radius: 22px; padding: 18px; box-shadow: inset 0 0 0 1px var(--g-line); display: grid; gap: 6px; }
+.price .amt { font: 600 34px/1.05 "Geologica", sans-serif; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.price .br { font-size: 13.5px; color: var(--g-mut); }
+.price .till { font-size: 13.5px; display: flex; gap: 6px; align-items: center; color: var(--g-ink); margin-top: 6px; }
+.kv { display: grid; gap: 10px; background: var(--g-sur); border-radius: 20px; padding: 16px; box-shadow: inset 0 0 0 1px var(--g-line); font-size: 15px; }
+.kv div { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; align-items: start; }
+.kv svg.i { color: var(--g-mut); font-size: 19px; margin-top: 1px; }
+.kv small { display: block; color: var(--g-mut); font-size: 13px; }
+.kv .mono { font-variant-numeric: tabular-nums; letter-spacing: 0.02em; font-weight: 650; user-select: text; }
+.more2 { justify-self: center; color: var(--g-mut); font-size: 14px; font-weight: 600; padding: 10px; }
+.danger { color: var(--err); }
+.demo { justify-self: start; display: inline-flex; align-items: center; gap: 6px; background: #fff4d6; color: #6b4a00; border-radius: 10px; padding: 6px 10px; font-size: 13px; font-weight: 650; }
+.seg2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.seg2 button { height: 48px; border-radius: 14px; background: var(--g-sur); box-shadow: inset 0 0 0 1px var(--g-line); font-weight: 600; font-size: 15px; }
+.seg2 button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--brand-ink); background: var(--brand-soft); color: var(--brand-ink); }
+.ok-ic { width: 96px; height: 96px; border-radius: 50%; background: #e3f4ec; color: var(--ok); display: grid; place-items: center; margin-top: 30px; animation: float 600ms cubic-bezier(0.34, 1.3, 0.64, 1) both; }
+.ok-ic svg { width: 48px; height: 48px; stroke-width: 2.2; }
+
+/* custom picker (bottom sheet list) */
+.pick { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--g-sur); border-radius: 15px; padding: 14px 15px; box-shadow: inset 0 0 0 1px var(--g-line); text-align: start; font-size: 16px; color: var(--g-ink); }
+.pick .ph-txt { color: var(--g-mut); }
+.pick svg.i { color: var(--g-mut); font-size: 20px; }
+.pick[aria-expanded="true"] { box-shadow: inset 0 0 0 2px var(--brand-ink); }
+.flabel { font-weight: 600; font-size: 15px; }
+.layer { position: absolute; inset: 0; z-index: 90; pointer-events: none; }
+.layer.on { pointer-events: auto; }
+.layer .dim { position: absolute; inset: 0; background: rgb(8 12 18 / 0.5); opacity: 0; }
+.pk { position: absolute; left: 0; right: 0; bottom: 0; max-height: 78%; background: var(--g-sur); border-radius: 28px 28px 0 0; display: flex; flex-direction: column; transform: translate3d(0, 110%, 0); will-change: transform; }
+.pk-h { display: flex; align-items: center; gap: 10px; padding: 10px 16px 10px 20px; }
+.pk-h h3 { flex: 1; font: 600 19px "Geologica", sans-serif; letter-spacing: -0.01em; }
+.pk-s { margin: 0 16px 8px; display: flex; align-items: center; gap: 8px; height: 46px; border-radius: 14px; background: var(--g-fill); padding: 0 14px; color: var(--g-mut); font-size: 18px; }
+.pk-s input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: var(--g-ink); font-size: 16px; }
+.pk-l { overflow-y: auto; overscroll-behavior: contain; padding: 4px 10px 30px; display: grid; gap: 2px; scrollbar-width: none; }
+.pk-l::-webkit-scrollbar { display: none; }
+.pk-o { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; padding: 0 12px; border-radius: 14px; font-size: 16px; text-align: start; }
+.pk-o[aria-selected="true"] { background: var(--brand-soft); color: var(--brand-ink); font-weight: 650; }
+.pk-o svg.i { font-size: 20px; }
+.pk-o:focus-visible { outline-offset: -2px; }
+.pk-none { padding: 16px 12px; color: var(--g-mut); font-size: 15px; }
+/* full-screen editor for long answers */
+.ta { position: relative; }
+.ta textarea { padding-right: 46px; }
+.expand { position: absolute; right: 6px; top: 6px; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; font-size: 18px; color: var(--g-mut); background: var(--g-fill); }
+.ed { position: absolute; left: 0; right: 0; top: 44px; bottom: 0; background: var(--g-sur); border-radius: 26px 26px 0 0; display: flex; flex-direction: column; transform: translate3d(0, 110%, 0); will-change: transform; }
+.ed-grab { margin: 8px auto 0; }
+.ed-bar { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px 12px 16px; border-bottom: 1px solid var(--g-line); }
+.ed-cancel { color: var(--g-mut); font-weight: 600; font-size: 16px; padding: 8px 4px; }
+.ed-done { background: var(--brand); color: var(--on-brand); font-weight: 650; font-size: 16px; height: 40px; padding: 0 18px; border-radius: 13px; }
+.ed-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 16px 18px 20px; }
+.ed-q { font: 600 20px/1.25 "Geologica", "Noto Sans Armenian", sans-serif; letter-spacing: -0.012em; }
+.ed-hint { color: var(--g-mut); font-size: 14px; line-height: 1.4; }
+.ed-ta { flex: 1; min-height: 0; width: 100%; border: 0; outline: none; resize: none; font-size: 18px !important; line-height: 1.55; background: var(--g-bg); border-radius: 18px; padding: 14px 16px; color: var(--g-ink); margin-top: 6px; }
+.ed-ta:focus { box-shadow: inset 0 0 0 2px var(--brand-ink); }
+.ed-c { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--g-mut); font-variant-numeric: tabular-nums; }
+/* bureau contacts on rejection */
+.contact { background: var(--g-sur); border-radius: 22px; padding: 16px; box-shadow: inset 0 0 0 1px var(--g-line); display: grid; gap: 12px; }
+.contact h3 { font: 600 17px "Geologica", sans-serif; }
+.ct { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; align-items: center; }
+.ct .ci { width: 44px; height: 44px; border-radius: 14px; background: var(--brand-soft); color: var(--brand-ink); display: grid; place-items: center; font-size: 21px; }
+.ct b { display: block; font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; user-select: text; }
+.ct small { display: block; color: var(--g-mut); font-size: 13.5px; }
+.ct-lm { padding-top: 12px; border-top: 1px solid var(--g-line); grid-template-columns: 28px minmax(0, 1fr); font-size: 14px; }
+.ct-lm .gem { width: 24px; height: 24px; border-radius: 7px; }
+.ct-lm b { font-size: 14.5px; }
+@media (prefers-reduced-motion: reduce) { .app *, .app *::after { animation: none !important; transition-duration: 1ms !important; } }
+
+/* ---- standalone phone build: the app is the whole screen ---- */
+html, body { height: 100%; background: #f5f6f8; overscroll-behavior: none; }
+body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; color: #15181c; }
+.app { position: fixed; inset: 0; height: auto; border-radius: 0; }
+.sbar, .island { display: none !important; }
+.bar { padding-top: calc(env(safe-area-inset-top, 0px) + 10px); }
+.hdr { padding-top: calc(env(safe-area-inset-top, 0px) + 16px); }
+.inbox { padding-top: calc(env(safe-area-inset-top, 0px) + 12px); }
+.center { padding-top: calc(env(safe-area-inset-top, 0px) + 24px); }
+.dock { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); }
+.sheet { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); max-height: calc(100% - env(safe-area-inset-top, 0px) - 24px); }
+.pk-l { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); }
+.ed { top: calc(env(safe-area-inset-top, 0px) + 12px); }
+.ed-body { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); }
+@media (min-width: 600px) { .app { left: 50%; width: 430px; margin-left: -215px; box-shadow: 0 0 0 1px #e4e7eb, 0 20px 60px rgb(0 0 0 / 0.12); } body { background: #e9ecef; } }
+.menu-btn { position: fixed; z-index: 200; right: calc(env(safe-area-inset-right, 0px) + 12px); bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); width: 46px; height: 46px; border-radius: 50%; border: 0; background: rgb(20 22 26 / 0.72); color: #fff; display: grid; place-items: center; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 6px 18px rgb(0 0 0 / 0.25); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.menu-btn:active { transform: scale(0.94); }
+.menu-btn { transition: opacity 200ms ease, transform 160ms ease; }
+.app.open ~ .menu-btn, .app:has(.layer.on) ~ .menu-btn { opacity: 0; pointer-events: none; }
+.menu-layer { position: fixed; inset: 0; z-index: 300; pointer-events: none; }
+.menu-layer.on { pointer-events: auto; }
+.m-dim { position: absolute; inset: 0; background: rgb(8 12 18 / 0.5); opacity: 0; }
+.m-sheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: 86%; background: #fff; border-radius: 26px 26px 0 0; display: flex; flex-direction: column; transform: translate3d(0, 110%, 0); will-change: transform; }
+@media (min-width: 600px) { .m-sheet { left: 50%; width: 430px; margin-left: -215px; } }
+.m-grab { width: 38px; height: 5px; border-radius: 3px; background: #dfe3e8; margin: 10px auto 4px; touch-action: none; cursor: grab; }
+.m-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 16px 10px 20px; touch-action: none; cursor: grab; }
+.m-head b { font: 600 17px "Geologica", sans-serif; }
+.m-x { width: 36px; height: 36px; border-radius: 50%; border: 0; background: #eef0f3; font-size: 16px; cursor: pointer; }
+.m-body { overflow-y: auto; overscroll-behavior: contain; padding: 4px 14px calc(env(safe-area-inset-bottom, 0px) + 20px); display: grid; gap: 12px; }
+.m-body .panel { box-shadow: inset 0 0 0 1px #e4e7eb; padding: 14px 16px; border-radius: 18px; }
+.m-foot { text-align: center; font-size: 14px; margin: 4px 0 0; }
+.m-foot a { color: #0c5f6b; font-weight: 600; }
+</style>
+
+<div class="app" id="app"></div>
+<button class="menu-btn" id="menuBtn" aria-label="Экраны прототипа"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+<div class="menu-layer" id="menuLayer"><div class="m-dim"></div><div class="m-sheet" role="dialog" aria-modal="true" aria-label="Экраны прототипа">
+  <div class="m-grab"></div>
+  <div class="m-head"><b>Прототип: путь гостя</b><button class="m-x" id="menuClose" aria-label="Закрыть">✕</button></div>
+  <div class="m-body">
+    <section class="panel note" id="note"></section>
+    <section class="panel"><h2>Площадка</h2><div class="vsw" id="vsw"></div></section>
+    <section class="panel"><h2>Длинные ответы во весь экран</h2><div class="vsw" id="fsmode"><button data-fs="btn" aria-pressed="true">По кнопке ⤢</button><button data-fs="device" aria-pressed="false">По типу устройства</button></div></section>
+    <section class="panel"><h2>Экраны</h2><div class="jump" id="jump"></div></section>
+    <p class="m-foot"><a href="index.html">Все прототипы</a></p>
+  </div>
+</div></div>
+<script>
+(() => {
+  const P = {
+    s: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.4-4.4"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', back: '<path d="M15 5l-7 7 7 7"/>', fwd: '<path d="M9 5l7 7-7 7"/>', down: '<path d="m6 9 6 6 6-6"/>',
+    pin: '<path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>', clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    tag: '<path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1.5 1.5 0 0 1 0 2.1l-6.2 6.2a1.5 1.5 0 0 1-2.1 0z"/><circle cx="8" cy="8" r="1.4"/>',
+    mail: '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="m3.5 7 8.5 6 8.5-6"/>', check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>', alert: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5M12 16.5h.01"/>',
+    desk: '<path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/>', truck: '<path d="M3 6.5h11v9H3zM14 9.5h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/>', id: '<rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><circle cx="9" cy="12" r="2.3"/><path d="M14 10.5h4M14 13.5h3"/>',
+    card: '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h4"/>', expand: '<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>', phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>', user: '<circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.2-3.6 3.9-5.4 7-5.4s5.8 1.8 7 5.4"/>', box: '<path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/>',
+    electronics: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>', keys: '<circle cx="8" cy="15.5" r="4.5"/><path d="M11.3 12.2 20 3.5M16.5 7l2.5 2.5M14.3 9.2l2 2"/>',
+    bags: '<path d="M4 8.5h16l-1.2 11.7a1 1 0 0 1-1 .8H6.2a1 1 0 0 1-1-.8z"/><path d="M8.5 10.5V7a3.5 3.5 0 0 1 7 0v3.5"/>', documents: '<rect x="5" y="2.5" width="14" height="19" rx="2.5"/><circle cx="12" cy="10" r="3"/><path d="M9 16.5h6"/>',
+    clothing: '<path d="M8 3 3.5 6.2l2 4L8 9.2V21h8V9.2l2.5 1 2-4L16 3c-.6 1.6-2 2.6-4 2.6S8.6 4.6 8 3z"/>', jewelry: '<path d="M9.2 3.5h5.6l2 3L12 10.5 7.2 6.5z"/><circle cx="12" cy="15.5" r="5"/>',
+    accessories: '<circle cx="6.5" cy="14.5" r="3.5"/><circle cx="17.5" cy="14.5" r="3.5"/><path d="M10 14.5h4M3 14.5l1.6-6.5M21 14.5l-1.6-6.5"/>', other: '<path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/>'
+  };
+  const I = (k) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[k]}</svg>`;
+  const SBAR = '<div class="island" aria-hidden="true"></div><div class="sbar" aria-hidden="true"><span>9:41</span><span><svg viewBox="0 0 27 12"><rect x=".5" y=".5" width="22" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="17" height="8" rx="2"/><rect x="24" y="4" width="2" height="4" rx="1" opacity=".4"/></svg></span></div>';
+  const VENUES = {
+    sever: { name: "ТЦ «Северный»", primary: "#1f4e8c", accent: "#5d86c4", cover: "img/cover.webp", hours: "до 22:00", pre: "SEV", place: "1 этаж, у информационной стойки", tel: "+374 10 000 000",
+      logo: '<svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="14" fill="#1f4e8c"/><path d="M15 6l4.5 13L15 16l-4.5 3z" fill="#fff"/></svg>' },
+    plaza: { name: "Отель «Демо Плаза»", primary: "#7b1e3a", accent: "#c9a227", cover: null, hours: "круглосуточно", pre: "DPZ", place: "стойка регистрации, лобби", tel: "+374 10 000 000",
+      logo: '<svg viewBox="0 0 136 30"><text x="0" y="21" font-family="Georgia, serif" font-size="16" letter-spacing="2" fill="#7b1e3a">DEMO</text><text x="62" y="21" font-family="Georgia, serif" font-size="16" letter-spacing="2" fill="#c9a227">PLAZA</text></svg>' },
+    puls: { name: "Фитнес-клуб «Пульс»", primary: "#a3e635", accent: "#1c2a05", cover: null, hours: "до 23:00", pre: "PLS", place: "ресепшен, 1 этаж", tel: "+374 10 000 000",
+      logo: '<svg viewBox="0 0 30 30"><rect width="30" height="30" rx="8" fill="#1c2a05"/><path d="M4 16h5l3-7 4 13 3-6h7" fill="none" stroke="#a3e635" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' },
+    fest: { name: "Фестиваль «Летние вечера»", primary: "#d6246e", accent: "#ff8a00", cover: null, hours: "до 02:00", pre: "LVR", place: "шатёр информации у главной сцены", tel: "+374 10 000 000",
+      logo: '<svg viewBox="0 0 30 30"><defs><linearGradient id="fg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a00"/><stop offset="1" stop-color="#d6246e"/></linearGradient></defs><circle cx="15" cy="15" r="14" fill="url(#fg)"/><circle cx="15" cy="17" r="5.5" fill="#fff"/><path d="M15 5v3M7 9l2 2M23 9l-2 2" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>' }
+  };
+  const CATS = [["electronics", "Электроника"], ["keys", "Ключи"], ["bags", "Сумки"], ["documents", "Документы"], ["clothing", "Одежда"], ["accessories", "Аксессуары"]];
+  const Q = {
+    electronics: [["model", "Укажите марку и модель."], ["features", "Какие особенности отличают вашу вещь?"]],
+    keys: [["key_details", "Опишите количество и вид ключей."], ["keyring", "Опишите кольцо или брелок."]],
+    other: [["features", "Какие особенности отличают вашу вещь?"]]
+  };
+  const ITEMS = [
+    { n: "0447", t: "Беспроводные наушники в белом футляре", c: "electronics", d: 0, p: "Кинотеатр, зал 2", img: "earbuds" },
+    { n: "0446", t: "Джинсовая кепка с надписью", c: "clothing", d: 0, p: "Фуд-корт", img: "cap" },
+    { n: "0444", t: "Плюшевый медведь", c: "other", d: 0, p: "Детская площадка", img: "teddy" },
+    { n: "0442", t: "Смартфон в чёрном чехле", c: "electronics", d: 1, p: "Фуд-корт", img: "phone" },
+    { n: "0440", t: "Чёрный кожаный кошелёк", c: "accessories", d: 1, p: "Супермаркет, касса 3", img: "wallet" },
+    { n: "0436", t: "Ключи с брелоком-сердцем", c: "keys", d: 2, p: "Парковка, уровень −1", img: "keys" }
+  ];
+  const EXAMPLE = { name: "Анна Карапетян", email: "anna@example.am", phone: "", lost: "Вчера около 19:00, сидела на фуд-корте у окна, потом пошла в кино. Заметила пропажу дома.",
+    model: "Samsung Galaxy A54, чёрный", features: "Трещина в правом верхнем углу экрана, на обоях горы, в чехле карточка метро", key_details: "Три ключа: два от квартиры, один маленький от почтового ящика", keyring: "Красное сердце из пластика" };
+
+  /* colour maths */
+  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const toHex = (c) => "#" + c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0")).join("");
+  const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  const L = (h) => { const [r, g, b] = hex(h); return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b); };
+  const cr = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const mix = (a, b, t) => { const A = hex(a), B = hex(b); return toHex(A.map((v, i) => v + (B[i] - v) * t)); };
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const dayL = (d) => d === 0 ? "Сегодня" : d === 1 ? "Вчера" : (25 - d) + " ноября";
+
+  const SCREENS = [
+    ["search", "Поиск на странице площадки", "Гость"], ["item", "Карточка вещи", "Гость"], ["form", "Заявка «Это моя вещь»", "Гость"], ["formerr", "Заявка с ошибками", "Гость"],
+    ["sent", "«Проверьте почту»", "Гость"], ["email", "Письмо со ссылкой", "Почта"],
+    ["s_sub", "Моя заявка: подана", "Статус"], ["s_rev", "На проверке", "Статус"], ["s_ok", "Одобрена: забрать или доставка", "Статус"],
+    ["delivery", "Запрос доставки", "Доставка"], ["s_wait", "Ждём цену", "Доставка"], ["s_price", "Цена готова", "Доставка"], ["pay", "Оплата (демо)", "Доставка"], ["s_sent", "Отправлено", "Доставка"],
+    ["s_done", "Выдана лично", "Итог"], ["s_rej", "Отклонена", "Итог"]
+  ];
+  const NOTES = {
+    search: ["Страница площадки", ["Одним экраном: поиск, категории, дата и фото сразу.", "Нажмите на любую вещь — откроется карточка."], "Сервер: всё уже есть, меняется вид."],
+    item: ["Карточка вещи", ["Панель ведётся пальцем за фото или полоску сверху; смахнуть вниз — закрыть, бросок тоже закрывает.", "Фото крупно, бирка с номером (lost.am), когда и где нашли.", "Главное действие — «Это моя вещь» в цвете площадки.", "Ниже — короткое обещание защиты от lost.am."], "Сервер: всё уже есть."],
+    form: ["Заявка одной страницей", ["Длинный ответ — во весь экран по кнопке ⤢ (или само на телефоне, режим слева): фон затемнён, сверху «Отмена» и «Готово», смахнуть вниз — сохранить и закрыть.", "Без шагов: три группы полей на одной странице, кнопка всегда внизу.", "Вещь сверху, чтобы не ошибиться.", "Вопросы зависят от категории (у телефона — марка и приметы).", "Правила свёрнуты, согласие — галочкой у кнопки.", "Слева можно заполнить пример одним нажатием."], "Сервер: те же поля, что сейчас; меняется вид и порядок."],
+    formerr: ["Ошибки в заявке", ["Сводка сверху со ссылками на поля, ошибка под каждым полем, введённое не теряется."], "Сервер: проверки уже есть (ответ 422)."],
+    sent: ["Проверьте почту", ["Крупно: куда ушло письмо и что сделать дальше.", "Повторная отправка — не чаще раза в минуту.", "Предупреждение: без ссылки бюро заявку не увидит."], "Сервер: всё есть (72 часа, повтор с лимитом)."],
+    email: ["Письмо", ["Письмо от бюро площадки через lost.am, одна кнопка.", "Логотип площадки в письме, подпись lost.am внизу."], "Сервер: текст писем уже есть; меняется оформление."],
+    s_sub: ["Моя заявка: подана", ["Шкала этапов (lost.am) и одна фраза «что сейчас происходит».", "Вещь всегда видна сверху."], "Сервер: статусы уже есть."],
+    s_rev: ["На проверке", ["Если сотрудник написал сообщение — оно здесь, как реплика бюро."], "Сервер: сообщение гостю уже есть."],
+    s_ok: ["Одобрена", ["Два равных пути: «Забрать в бюро» (где, когда, что взять) и «Доставка» (цена от, с весом)."], "Сервер: всё есть."],
+    delivery: ["Запрос доставки", ["Страна и город — свой список снизу экрана, с поиском страны; выглядит одинаково на любом телефоне.", "Страна → цена только для неё, с весом (ваше решение 10).", "По Армении — Ереван или другой город.", "Условия свёрнуты, согласие галочкой."], "Сервер: всё есть."],
+    s_wait: ["Ждём цену", ["Бюро взвесит посылку и пришлёт цену письмом с кнопкой «Оплатить»."], "Сервер: всё есть."],
+    s_price: ["Цена готова", ["Сумма крупно, из чего состоит, до какого числа действует.", "Оплатить самому или отправить ссылку другому человеку."], "Сервер: всё есть."],
+    pay: ["Оплата", ["Демо-экран до подключения банка: явная метка «деньги не списываются»."], "Сервер: демо-оплата есть; банк — после юрлица."],
+    s_sent: ["Отправлено", ["Перевозчик и трек-номер, который можно выделить и скопировать."], "Сервер: всё есть."],
+    s_done: ["Выдана", ["Спокойный итог, без лишних кнопок."], "Сервер: всё есть."],
+    s_rej: ["Отклонена", ["Сообщение сотрудника и следующий шаг: телефон бюро площадки, где оно, номер вещи.", "Строка «Бюро не отвечает? Поддержка lost.am» — по желанию, можно убрать."], "Сервер: телефон бюро уже есть в контактах площадки; поддержка lost.am — новый пункт."]
+  };
+
+  const st = { venue: "sever", screen: "search", item: "0442", form: {}, errors: false, open: false, cat: null, zone: "yerevan", country: "AM", cityam: "", resendAt: 0, fsMode: "btn" };
+  const app = document.getElementById("app");
+  const V = () => VENUES[st.venue];
+  const IT = () => ITEMS.find((i) => i.n === st.item);
+  function theme() {
+    const v = V(), s = app.style;
+    const on = cr(v.primary, "#ffffff") >= 4.5 ? "#ffffff" : "#14161a";
+    let ink = v.primary, k = 0; while (cr(ink, "#ffffff") < 4.5 && k < 20) { ink = mix(ink, "#000000", 0.08); k++; }
+    s.setProperty("--brand", v.primary); s.setProperty("--on-brand", on); s.setProperty("--brand-ink", ink);
+    s.setProperty("--brand-soft", mix(v.primary, "#ffffff", 0.86)); s.setProperty("--brand-shadow", v.primary + "47");
+  }
+  const pic = (it, big) => it.img ? `<img src="img/${it.img}.webp" alt="">` : `<div class="np">${I(it.c)}<span>Фото нет</span></div>`;
+  const bar = (backTo, sub) => `<div class="bar"><button class="back tap" data-go="${backTo}" aria-label="Назад">${I("back")}</button><span class="vl">${V().logo}</span><p class="vn">${V().name}<small>${sub}</small></p><span class="lmini"><span class="gem"></span>lost.am</span></div>`;
+  const mini = () => { const it = IT(); return `<div class="mini"><div class="ph">${pic(it)}</div><div><h3>${esc(it.t)}</h3><p><span class="tg">${V().pre}-${it.n}</span>${esc(it.p)}</p></div></div>`; };
+
+  function search() {
+    const v = V(), light = cr(v.primary, "#ffffff") < 3, deep = mix(v.primary, "#000000", 0.45);
+    const tint = v.cover ? `<img class="bgimg" src="${v.cover}" alt=""><div class="tint" style="background:linear-gradient(180deg, rgb(0 0 0 / 0.42) 0%, rgb(0 0 0 / 0) 30%, ${v.primary}33 55%, ${deep}e6 100%)"></div>`
+      : light ? `<div class="tint" style="background:linear-gradient(160deg, ${mix(v.primary, "#ffffff", 0.15)} 0%, ${v.primary} 100%)"></div>`
+      : `<div class="tint" style="background:radial-gradient(120% 90% at 100% 0%, ${v.accent}cc 0%, transparent 55%), linear-gradient(160deg, ${v.primary} 0%, ${deep} 100%)"></div>`;
+    const onHdr = v.cover || !light ? "#ffffff" : "#14161a";
+    app.style.setProperty("--sbar", onHdr);
+    const list = ITEMS.filter((i) => !st.cat || i.c === st.cat);
+    const grp = (name, f) => { const g = list.filter((i) => f(i.d)); return g.length ? `<h2 class="day">${name}<small>${g.length}</small></h2><div class="grid">${g.map((it) => `<button class="it tap" data-item="${it.n}"><div class="ph">${pic(it)}<span class="tag">${v.pre}-${it.n}</span></div><h3>${esc(it.t)}</h3><p>${esc(it.p)}</p></button>`).join("")}</div>` : ""; };
+    return `<header class="hdr" style="--on-hdr:${onHdr};color:${onHdr}">${tint}<div class="top"><span class="lmark"><span class="gem"></span>lost.am</span><button class="lang tap">Русский</button></div>
+      <div class="venue"><span class="vlogo">${v.logo}</span><div><p class="vname">${v.name}</p><p class="vopen"><i></i>Бюро открыто ${v.hours}</p></div></div><h1>Потеряли что-то у нас?</h1></header>
+      <div class="pad sdock"><div class="search">${I("s")}<label class="sr" for="gq">Что вы потеряли</label><input id="gq" type="search" placeholder="Например, ключи или наушники"></div>
+      <div class="chips">${CATS.map(([k, l]) => `<button class="chip tap" data-cat="${k}" aria-pressed="${st.cat === k}">${I(k)}${l}</button>`).join("")}</div></div>
+      <div class="pad" style="padding-bottom:40px">${grp("Сегодня", (d) => d === 0)}${grp("Вчера", (d) => d === 1)}${grp("На этой неделе", (d) => d >= 2)}</div>`;
+  }
+  function sheetHTML() {
+    const it = IT(), v = V();
+    return `<div class="grab"></div><div class="sph">${pic(it)}<span class="tag">${v.pre}-${it.n}</span></div><div class="shd"><h3>${esc(it.t)}</h3><button class="x tap" data-a="close" aria-label="Закрыть">${I("x")}</button></div>
+      <div class="facts"><div>${I("clock")}Нашли ${dayL(it.d).toLowerCase()}${it.d < 2 ? ", " + (25 - it.d) + " ноября" : ""}</div><div>${I("pin")}${esc(it.p)}</div><div>${I("tag")}Номер ${v.pre}-${it.n}</div></div>
+      <button class="cta tap" data-go="form">Это моя вещь</button><div style="height:12px"></div>
+      <div class="trust"><span class="gem"></span><span><b>Защищено lost.am.</b> Вещь отдадут, только сверив приметы, которые знаете вы. Ваши контакты видит только бюро.</span></div>`;
+  }
+  const fld = (id, label, opt, type, help, val, multi) => {
+    const bad = st.errors && !opt && !String(val || "").trim();
+    const ctrl = multi ? `<div class="ta"><textarea id="f-${id}" data-f="${id}" data-ta="${id}" maxlength="2000" ${help ? `aria-describedby="h-${id}"` : ""}>${esc(val || "")}</textarea><button type="button" class="expand tap" data-expand="${id}" aria-label="Открыть поле «${label}» во весь экран">${I("expand")}</button></div>` : `<input id="f-${id}" data-f="${id}" type="${type}" ${type === "email" ? 'autocomplete="email" inputmode="email"' : ""} ${type === "tel" ? 'autocomplete="tel" inputmode="tel"' : ""} value="${esc(val || "")}" ${help ? `aria-describedby="h-${id}"` : ""}>`;
+    return `<div class="fld${bad ? " bad" : ""}"><label for="f-${id}">${label}${opt ? " <small>(необязательно)</small>" : ""}</label>${ctrl}<p class="errm" id="e-${id}">${I("alert")}${type === "email" ? "Укажите адрес почты, например name@example.am" : "Заполните это поле"}</p>${help ? `<p class="help" id="h-${id}">${help}</p>` : ""}</div>`;
+  };
+  function form() {
+    const it = IT(), f = st.form, qs = Q[it.c] || Q.other;
+    const missing = st.errors ? ["name", "email", "lost", ...qs.map((q) => q[0])].filter((k) => !String(f[k] || "").trim()) : [];
+    const ackBad = st.errors && !f.ack;
+    const lbl = { name: "Ваше имя", email: "Электронная почта", lost: "Когда и где вы потеряли вещь" };
+    qs.forEach(([k, l]) => (lbl[k] = l.replace(/\.$/, "")));
+    return `${bar("item", "Заявка на вещь")}<div class="body">
+      <div><h1 class="h1">Это моя вещь</h1><p class="sub">Расскажите, почему она ваша. Сотрудник сверит ответы с вещью.</p></div>
+      ${missing.length || ackBad ? `<div class="summary" role="alert" tabindex="-1" id="sum"><b>Проверьте ${missing.length + (ackBad ? 1 : 0)} ${({ one: "поле", few: "поля", many: "полей", other: "поля" })[new Intl.PluralRules("ru").select(missing.length + (ackBad ? 1 : 0))]}</b>${missing.map((k) => `<a href="#f-${k}" data-focus="f-${k}">${lbl[k]}</a>`).join("")}${ackBad ? `<a href="#f-ack" data-focus="f-ack">Согласие с правилами</a>` : ""}</div>` : ""}
+      ${mini()}
+      <fieldset class="fs"><legend>Как с вами связаться</legend>
+        ${fld("name", "Ваше имя", false, "text", "", f.name)}
+        ${fld("email", "Электронная почта", false, "email", "Сюда придёт ссылка на заявку. Без неё бюро заявку не увидит.", f.email)}
+        ${fld("phone", "Телефон", true, "tel", "", f.phone)}
+      </fieldset>
+      <fieldset class="fs"><legend>Почему это ваша вещь</legend>
+        ${fld("lost", "Когда и где вы потеряли вещь", false, "text", "Примерно: дата, время, где были. Точность не нужна.", f.lost, true)}
+        ${qs.map(([k, l]) => fld(k, l.replace(/\.$/, ""), false, "text", "", f[k], true)).join("")}
+        <div class="trust"><span class="gem"></span><span><b>Ответы видит только сотрудник бюро.</b> На странице вещи их никто не увидит. Не пишите номера документов и карт.</span></div>
+      </fieldset>
+      <details class="rules"><summary>Правила возврата ${esc(V().name)}<span class="ch">${I("down")}</span></summary><div class="txt"><p>Найденные вещи хранятся 90 дней.</p><p>Выдача — в бюро находок при предъявлении документа, удостоверяющего личность.</p><p>Документы и банковские карты не публикуются и не отправляются.</p></div></details>
+      <label class="check${ackBad ? " bad" : ""}"><input type="checkbox" id="f-ack" data-f="ack" ${f.ack ? "checked" : ""}><span>Я прочитал(а) правила и согласен(на), что бюро использует мои контакты и ответы для проверки</span></label>
+    </div><div class="dock"><button class="cta tap" data-a="submit">Отправить заявку</button></div>`;
+  }
+  function sent() {
+    const left = Math.max(0, Math.ceil((st.resendAt - Date.now()) / 1000));
+    return `${bar("form", "Заявка отправлена")}<div class="center" style="padding-top:8px">
+      <div class="env"><svg viewBox="0 0 24 24">${P.mail}</svg></div>
+      <div><h1 class="h1">Проверьте почту</h1><p class="sub">Мы отправили ссылку на <span class="mail">${esc(st.form.email || "anna@example.am")}</span></p></div>
+      <ol class="steps"><li><span>1</span><span>Откройте письмо от бюро ${esc(V().name)}.</span></li><li><span>2</span><span>Нажмите «Открыть заявку» — только после этого бюро её увидит.</span></li><li><span>3</span><span>Ссылка действует 72 часа. Не пересылайте её другим людям.</span></li></ol>
+      <div class="links"><button class="cta tap" data-go="email">${I("mail")}Открыть почту</button><button class="resend tap" data-a="resend" ${left ? "disabled" : ""}>${left ? "Отправить снова можно через " + left + " с" : "Письмо не пришло? Отправить снова"}</button><p class="sub" style="text-align:center;font-size:13.5px">Загляните в папку «Спам».</p></div></div>`;
+  }
+  function email() {
+    const it = IT(), v = V();
+    app.style.setProperty("--sbar", "#14161a");
+    return `<div class="inbox"><div class="ih"><button class="back tap" data-go="sent" aria-label="Назад">${I("back")}</button>Входящие</div>
+      <article class="letter"><div class="lh"><span class="av">${v.logo}</span><div><b>Бюро находок ${esc(v.name)}</b><small>через lost.am · сейчас</small></div></div>
+      <div class="lbody"><h2>Подтвердите заявку на вещь ${v.pre}-${it.n}</h2><p>Здравствуйте, ${esc((st.form.name || "Анна").split(" ")[0])}! Вы подали заявку на «${esc(it.t.toLowerCase())}». Откройте её, чтобы бюро начало проверку.</p>
+        <button class="cta tap" data-go="s_sub">Открыть заявку</button><p style="font-size:13.5px;color:var(--g-mut)">Ссылка действует 72 часа. Если заявку подавали не вы — просто удалите письмо.</p>
+        <div class="lfoot"><span class="gem"></span>Бюро находок работает на lost.am</div></div></article></div>`;
+  }
+  function status(kind) {
+    const it = IT(), v = V();
+    const stage = { s_sub: 1, s_rev: 2, s_ok: 3, s_wait: 3, s_price: 3, s_sent: 3.5, s_done: 4, s_rej: 2 }[kind];
+    const lbls = ["Подана", "Проверка", "Одобрена", "Выдана"];
+    const track = kind === "s_rej" ? "" : `<div class="track" aria-label="Этап заявки"><div class="row">${[1, 2, 3, 4].map((i) => `<i class="${i <= stage ? "on" : i - 0.5 === stage ? "now" : ""}"></i>`).join("")}</div><div class="lbls">${lbls.map((l, i) => `<span class="${i + 1 <= Math.ceil(stage) ? "on" : ""}">${l}</span>`).join("")}</div></div>`;
+    const staff = (t) => `<div class="msg">${esc(t)}<small>Сотрудник бюро, сегодня 12:40</small></div>`;
+    const S = {
+      s_sub: `<div class="state"><span class="pill">${I("check")}Почта подтверждена</span><h2>Заявка у бюро</h2><p>Сотрудник сверит ваши ответы с вещью. Обычно это занимает до одного дня — мы напишем на почту.</p></div>`,
+      s_rev: `<div class="state"><h2>Сотрудник проверяет</h2><p>Сверяет приметы с вещью. Если понадобится уточнение, напишет сюда и на почту.</p></div>${staff("Уточните, пожалуйста: какой рисунок на обоях телефона?")}`,
+      s_ok: `<div class="state good"><h2>Вещь ваша</h2><p>Выберите, как её получить.</p></div>${staff("Приметы совпали. Можно забрать в бюро или заказать доставку.")}
+        <div class="choice"><button class="opt tap" data-a="pickup"><span class="oi">${I("desk")}</span><span><b>Забрать в бюро</b><small>${esc(v.place)}, ${v.hours}. Возьмите документ с фото.</small></span>${I("fwd")}</button>
+        <button class="opt tap" data-go="delivery"><span class="oi">${I("truck")}</span><span><b>Получить доставкой</b><small>По Еревану от 2 500 драм за посылку до 5 кг</small></span>${I("fwd")}</button></div>`,
+      s_wait: `<div class="state"><span class="pill">${I("truck")}Доставка запрошена</span><h2>Ждём цену</h2><p>Бюро упакует и взвесит вещь, затем пришлёт цену письмом с кнопкой «Оплатить». Обычно в течение дня.</p></div>
+        <div class="kv"><div>${I("pin")}<span>Ереван, ул. Абовяна<small>Курьер, получатель ${esc((st.form.name || "Анна Карапетян"))}</small></span></div></div>`,
+      s_price: `<div class="state"><span class="pill">${I("truck")}Доставка</span><h2>Цена готова</h2></div><div class="price"><span class="amt">2 500 драм</span><span class="br">Курьер по Еревану 1 500 + сбор lost.am 1 000. Посылка 1,2 кг.</span><span class="till">${I("clock")}Цена действует до 2 декабря</span></div>
+        <button class="cta tap" data-go="pay">${I("card")}Оплатить</button><button class="cta ghost tap" data-a="share">Оплатит другой человек</button>`,
+      s_sent: `<div class="state good"><h2>Вещь в пути</h2><p>Курьер привезёт её в ближайшие дни.</p></div><div class="kv"><div>${I("truck")}<span>Курьер по Еревану<small>Перевозчик</small></span></div><div>${I("tag")}<span class="mono">AM4527193</span></div><div>${I("check")}<span>Оплачено 2 500 драм<small>демо-оплата</small></span></div></div>`,
+      s_done: `<div class="state good"><h2>Вещь у вас</h2><p>Выдана сегодня в 18:20. Заявка закрыта. Спасибо, что пользуетесь бюро ${esc(v.name)}.</p></div>`,
+      s_rej: `<div class="state bad"><h2>Заявка отклонена</h2><p>Приметы не совпали с вещью.</p></div>${staff("К сожалению, описание не совпало с найденной вещью. Если вы уверены, что вещь ваша, позвоните или подойдите в бюро.")}<div class="contact"><h3>Свяжитесь с бюро</h3><div class="ct"><span class="ci">${I("phone")}</span><span><b>${v.tel}</b><small>Бюро находок ${esc(v.name)}, ${v.hours}</small></span></div><div class="ct"><span class="ci">${I("desk")}</span><span>${esc(v.place)}<small>Назовите номер вещи ${v.pre}-${it.n}</small></span></div><button class="cta tap" data-a="call">${I("phone")}Позвонить в бюро</button><div class="ct ct-lm"><span class="gem"></span><span><b>Бюро не отвечает?</b><small>Поддержка lost.am: help@lostam.example</small></span></div></div>`
+    };
+    const tail = ["s_done", "s_rej", "s_sent"].includes(kind) ? "" : `<button class="more2 tap danger" data-a="withdraw">Отозвать заявку</button>`;
+    return `${bar("search", "Моя заявка")}<div class="body" style="padding-bottom:40px">${mini()}${track}${S[kind]}
+      <div class="trust"><span class="gem"></span><span><b>Ссылка на эту страницу — только ваша.</b> Не пересылайте её. Контакты и ответы видит только бюро.</span></div>${tail}</div>`;
+  }
+  const AM_CITIES = ["Гюмри", "Ванадзор", "Вагаршапат (Эчмиадзин)", "Абовян", "Капан", "Раздан", "Армавир", "Арташат", "Гавар", "Горис", "Дилиджан", "Иджеван", "Севан", "Ехегнадзор", "Аштарак", "Масис"];
+  const COUNTRIES = [["AM", "Армения"], ["RU", "Россия"], ["GE", "Грузия"], ["IR", "Иран"], ["FR", "Франция"], ["DE", "Германия"], ["IT", "Италия"], ["ES", "Испания"], ["GB", "Великобритания"], ["NL", "Нидерланды"], ["PL", "Польша"], ["GR", "Греция"], ["CY", "Кипр"], ["AE", "ОАЭ"], ["KZ", "Казахстан"], ["BY", "Беларусь"], ["UA", "Украина"], ["US", "США"], ["CA", "Канада"], ["LB", "Ливан"]];
+  const cName = (k) => (COUNTRIES.find((c) => c[0] === k) || ["", ""])[1];
+  const pickBtn = (kind, lbl, value, ph) => `<button type="button" class="pick tap" data-pick="${kind}" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="${lbl} pv-${kind}"><span id="pv-${kind}" class="${value ? "" : "ph-txt"}">${value || ph}</span>${I("down")}</button>`;
+  function dPrice() {
+    if (st.country !== "AM") return ["от 17 900 драм", "Почта, посылка до 1 кг"];
+    return st.zone === "yerevan" ? ["от 2 500 драм", "Курьер по Еревану, посылка до 5 кг"] : ["от 2 800 драм", "HayPost по Армении, посылка до 2 кг"];
+  }
+  function cityField() {
+    if (st.country === "AM" && st.zone === "yerevan") return fld("city", "Город", false, "text", "", "Ереван");
+    if (st.country === "AM") return `<div class="fld"><span class="flabel" id="l-cityam">Город или село</span>${pickBtn("cityam", "l-cityam", st.cityam === "other" ? "Другой населённый пункт" : st.cityam, "Выберите город")}</div>${st.cityam === "other" ? fld("city", "Название населённого пункта", false, "text", "", "") : ""}`;
+    return fld("city", "Город", false, "text", "", "");
+  }
+  function delivery() {
+    const pr = dPrice();
+    return `${bar("s_ok", "Доставка")}<div class="body">
+      <div><h1 class="h1">Доставка вещи</h1><p class="sub">Бюро взвесит посылку и пришлёт точную цену. Платите только после этого.</p></div>${mini()}
+      <div class="fld"><span class="flabel" id="l-country">Страна</span>${pickBtn("country", "l-country", cName(st.country), "")}</div>
+      <div class="seg2" id="dz" role="group" aria-label="Где в Армении" ${st.country === "AM" ? "" : "hidden"}><button data-zone="yerevan" aria-pressed="${st.zone === "yerevan"}">Ереван</button><button data-zone="armenia" aria-pressed="${st.zone === "armenia"}">Другой город</button></div>
+      <div class="price" id="dp" aria-live="polite"><span class="amt" style="font-size:28px">${pr[0]}</span><span class="br">${pr[1]}. Точная цена — после взвешивания.</span></div>
+      <fieldset class="fs"><legend>Кому и куда</legend>${fld("rname", "Получатель", false, "text", "", st.form.name || "Анна Карапетян")}${fld("rphone", "Телефон получателя", false, "tel", "Курьер позвонит перед доставкой.", "+374 91 000000")}<div id="dc" style="display:grid;gap:14px">${cityField()}</div>${fld("addr", "Улица, дом, квартира", false, "text", "", "ул. Абовяна, 1, кв. 5")}${fld("zip", "Почтовый индекс", true, "text", "", "")}</fieldset>
+      <details class="rules"><summary>Условия доставки<span class="ch">${I("down")}</span></summary><div class="txt"><p>Документы и банковские карты не отправляются.</p><p>Электроника за границу — только экспресс-доставкой.</p><p>Адрес хранится 90 дней после доставки, затем удаляется.</p></div></details>
+      <label class="check"><input type="checkbox" checked><span>Принимаю условия доставки</span></label>
+    </div><div class="dock"><button class="cta tap" data-go="s_wait">Запросить доставку</button></div>`;
+  }
+  function updateDelivery() {
+    const pr = dPrice(), scr = app.querySelector(".scr");
+    scr.querySelector("#dz").hidden = st.country !== "AM";
+    scr.querySelectorAll("#dz [data-zone]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.zone === st.zone)));
+    scr.querySelector("#dp").innerHTML = `<span class="amt" style="font-size:28px">${pr[0]}</span><span class="br">${pr[1]}. Точная цена — после взвешивания.</span>`;
+    scr.querySelector("#dc").innerHTML = cityField();
+    const pv = scr.querySelector("#pv-country"); if (pv) pv.textContent = cName(st.country);
+  }
+  function pay() {
+    const it = IT(), v = V();
+    return `${bar("s_price", "Оплата доставки")}<div class="body">
+      <span class="demo">${I("alert")}Демо — деньги не списываются</span>
+      <div><h1 class="h1">2 500 драм</h1><p class="sub">Доставка вещи ${v.pre}-${it.n} курьером по Еревану</p></div>${mini()}
+      <div class="kv"><div>${I("desk")}<span>Бюро ${esc(v.name)}<small>получатель оплаты</small></span></div><div>${I("clock")}<span>Цена действует до 2 декабря</span></div></div>
+      <div class="trust"><span class="gem"></span><span><b>Оплата через lost.am.</b> Адрес и контакты на этой странице не показываются. Если заказ отменят, деньги вернутся.</span></div>
+    </div><div class="dock"><button class="cta tap" data-a="paynow">${I("card")}Оплатить 2 500 драм</button></div>`;
+  }
+  function paid() {
+    return `${bar("s_price", "Оплата доставки")}<div class="center" style="padding-top:8px;align-items:flex-start"><div class="ok-ic">${I("check")}</div><div><h1 class="h1">Оплачено</h1><p class="sub">Бюро отправит вещь и пришлёт номер отслеживания на почту.</p></div><div class="links"><button class="cta tap" data-go="s_sent">К моей заявке</button></div></div>`;
+  }
+
+  const R = { search, form, formerr: form, sent, email, delivery, pay, paid, s_sub: () => status("s_sub"), s_rev: () => status("s_rev"), s_ok: () => status("s_ok"), s_wait: () => status("s_wait"), s_price: () => status("s_price"), s_sent: () => status("s_sent"), s_done: () => status("s_done"), s_rej: () => status("s_rej") };
+  const ORDER = ["search", "item", "form", "formerr", "sent", "email", "s_sub", "s_rev", "s_ok", "delivery", "s_wait", "s_price", "pay", "paid", "s_sent", "s_done", "s_rej"];
+  let current = null;
+  function show(name, dir) {
+    const prev = current;
+    const target = name === "item" ? "search" : name;
+    st.errors = name === "formerr";
+    if (name !== "search" && name !== "item") app.style.setProperty("--sbar", "#14161a");
+    const html = R[target]();
+    app.querySelectorAll(".scr").forEach((s) => s.remove());
+    const scr = document.createElement("div");
+    scr.className = "scr" + (prev && prev !== target && target !== "search" ? (dir === "back" ? " back" : " in") : "");
+    scr.innerHTML = html;
+    app.insertBefore(scr, app.querySelector(".scrim"));
+    current = target;
+    if (name === "item") { app.querySelector(".sheet").innerHTML = sheetHTML(); app.querySelector(".sheet").scrollTop = 0; app.classList.add("open"); itemSheet.open(); } else if (typeof itemSheet !== "undefined") { itemSheet.hide(); app.classList.remove("open"); app.querySelector(".scrim").style.opacity = "0"; }
+    st.screen = name;
+    if (name === "formerr") setTimeout(() => app.querySelector("#sum")?.focus({ preventScroll: true }), 50);
+    if (st.screen === "sent") tick();
+    side();
+  }
+  function tick() { clearTimeout(tick.t); if (st.screen !== "sent") return; const b = app.querySelector('[data-a="resend"]'); const left = Math.max(0, Math.ceil((st.resendAt - Date.now()) / 1000)); if (b) { b.disabled = !!left; b.textContent = left ? "Отправить снова можно через " + left + " с" : "Письмо не пришло? Отправить снова"; } if (left) tick.t = setTimeout(tick, 1000); }
+
+  app.innerHTML = SBAR + '<div class="scrim" data-a="close"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="Карточка вещи"></div><div class="layer" id="layer"></div>';
+
+  /* Sheets: while the finger is down the sheet IS the finger; on release a spring finishes the motion. */
+  const REDUCE = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function makeSheet(el, scrim, handleSel, opts = {}) {
+    let y = 0, h = 1, raf = 0, drag = null, isOpen = false;
+    /* a strip of the sheet's own colour under it, so an upward pull never shows the bottom edge */
+    const fill = document.createElement("div");
+    fill.className = "sheet-fill"; fill.setAttribute("aria-hidden", "true");
+    const cs = getComputedStyle(el);
+    fill.style.background = cs.backgroundColor; if (cs.zIndex !== "auto") fill.style.zIndex = cs.zIndex;
+    el.parentElement.insertBefore(fill, el);
+    const set = (v) => {
+      y = v; el.style.transform = `translate3d(0, ${v}px, 0)`;
+      fill.style.height = v < 0 ? (40 - v) + "px" : "0px";
+      if (scrim) scrim.style.opacity = String(Math.max(0, Math.min(1, 1 - v / h)));
+    };
+    const stop = () => { if (raf) cancelAnimationFrame(raf); raf = 0; };
+    /* out = true: finish as soon as the sheet has left the screen, no slow settling tail */
+    function spring(target, v0, zeta, k, done, out) {
+      stop();
+      if (REDUCE) { set(target); if (done) done(); return; }
+      let v = v0, last = performance.now();
+      const c = 2 * zeta * Math.sqrt(k);
+      const step = (now) => {
+        const dt = Math.min(0.032, (now - last) / 1000) / 4; last = now;
+        for (let i = 0; i < 4; i++) { const a = -k * (y - target) - c * v; v += a * dt; set(y + v * dt); }
+        const settled = out ? y >= h + 1 : Math.abs(y - target) < 0.5 && Math.abs(v) < 12;
+        if (settled) { if (!out) set(target); raf = 0; if (done) done(); return; }
+        raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+    }
+    /* park the sheet by its own height: survives the viewport growing when the keyboard hides */
+    function parked() { stop(); el.style.transform = "translate3d(0, 110%, 0)"; fill.style.height = "0px"; if (scrim) scrim.style.opacity = "0"; }
+    function leave(v0) {
+      isOpen = false; h = el.offsetHeight || h;
+      if (opts.onCloseStart) opts.onCloseStart();
+      spring(h + 60, v0, 1, 340, () => { parked(); if (opts.onClosed) opts.onClosed(); }, true);
+    }
+    const api = {
+      get isOpen() { return isOpen; },
+      open() { isOpen = true; h = el.offsetHeight || 600; set(h + 20); spring(0, 0, 1, 260); },
+      close() { if (isOpen) leave(900); },
+      hide() { isOpen = false; parked(); }
+    };
+    el.addEventListener("pointerdown", (e) => {
+      if (!isOpen || e.button !== 0 || !e.target.closest(handleSel) || e.target.closest("button, input, textarea, a")) return;
+      stop(); h = el.offsetHeight;
+      drag = { id: e.pointerId, off: e.clientY - y, sy: e.clientY, pts: [[e.clientY, e.timeStamp]], moved: false };
+      try { el.setPointerCapture(e.pointerId); } catch (err) { /* pointer already released */ }
+    });
+    el.addEventListener("pointermove", (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      if (!drag.moved) { if (Math.abs(e.clientY - drag.sy) < 4) return; drag.moved = true; el.classList.add("dragging"); }
+      let ny = e.clientY - drag.off;
+      if (ny < 0) { const o = -ny; ny = -(o * 0.55 * 120) / (120 + 0.55 * o); }
+      set(ny);
+      drag.pts.push([e.clientY, e.timeStamp]); if (drag.pts.length > 6) drag.pts.shift();
+    });
+    const end = (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const d = drag; drag = null; el.classList.remove("dragging");
+      if (!d.moved) { if (y !== 0) spring(0, 0, 1, 380); return; }
+      const a = d.pts[0], b = d.pts[d.pts.length - 1];
+      const vel = ((b[0] - a[0]) / Math.max(8, b[1] - a[1])) * 1000;
+      if (y > h * 0.35 || vel > 650) { if (opts.onDismiss) opts.onDismiss(); leave(Math.max(vel, 700)); }
+      else spring(0, vel, 0.8, 420);
+    };
+    el.addEventListener("pointerup", end);
+    el.addEventListener("pointercancel", end);
+    return api;
+  }
+  const itemSheet = makeSheet(app.querySelector(".sheet"), app.querySelector(".scrim"), ".grab, .sph, .shd", {
+    onCloseStart: () => { app.classList.remove("open"); if (st.screen === "item") { st.screen = "search"; side(); } }
+  });
+  app.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-go],[data-a],[data-item],[data-cat],[data-zone],[data-focus],[data-pick],[data-expand]"); if (!b || !app.contains(b) || layer.contains(b)) return;
+    if (b.dataset.pick) { openPicker(b.dataset.pick, b); return; }
+    if (b.dataset.expand) { openEditor(b.dataset.expand); return; }
+    if (b.dataset.focus) { e.preventDefault(); const el = app.querySelector("#" + b.dataset.focus); el?.focus(); el?.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
+    const go = b.dataset.go, a = b.dataset.a;
+    if (b.tagName === "SELECT") return;
+    if (b.dataset.item) { st.item = b.dataset.item; show("item"); return; }
+    if (b.dataset.cat) { st.cat = st.cat === b.dataset.cat ? null : b.dataset.cat; show("search"); return; }
+    if (b.dataset.zone) { st.zone = b.dataset.zone; updateDelivery(); return; }
+    if (go) { const back = ORDER.indexOf(go) < ORDER.indexOf(st.screen); show(go, back ? "back" : ""); return; }
+    if (a === "close") { itemSheet.close(); return; }
+    if (a === "submit") {
+      const it = IT(), qs = Q[it.c] || Q.other, f = st.form;
+      const miss = ["name", "email", "lost", ...qs.map((q) => q[0])].filter((k) => !String(f[k] || "").trim());
+      if (miss.length || !f.ack) { show("formerr"); return; }
+      b.classList.add("loading"); b.innerHTML = '<span class="spin"></span>Отправляем'; st.resendAt = Date.now() + 60000;
+      setTimeout(() => show("sent"), 700); return;
+    }
+    if (a === "resend") { st.resendAt = Date.now() + 60000; tick(); return; }
+    if (a === "pickup") { b.querySelector("small").textContent = "Покажите в бюро номер вещи " + V().pre + "-" + st.item + " и документ с фото."; return; }
+    if (a === "share") { b.textContent = "Ссылка для оплаты скопирована"; return; }
+    if (a === "paynow") { b.classList.add("loading"); b.innerHTML = '<span class="spin"></span>Оплачиваем'; setTimeout(() => show("paid"), 800); return; }
+    if (a === "call") { b.innerHTML = `${I("phone")}${V().tel}`; return; }
+    if (a === "withdraw") { b.textContent = "Чтобы отозвать, подтвердите на следующем шаге"; return; }
+  });
+
+  /* custom picker */
+  const layer = app.querySelector("#layer");
+  let lastTrigger = null, suppressFocus = false, cur = null;
+  function mountLayerSheet(sel, handles, extra) {
+    const me = makeSheet(layer.querySelector(sel), layer.querySelector(".dim"), handles, {
+      ...extra,
+      onCloseStart: () => { if (cur === me) releaseLayer(); },
+      onClosed: () => { if (cur === me) { cur = null; layer.innerHTML = ""; } }
+    });
+    cur = me; layer.classList.add("on"); me.open(); return me;
+  }
+  function pickOptions(kind) {
+    if (kind === "country") return COUNTRIES.map(([k, l]) => [k, l]);
+    return [...AM_CITIES.map((c) => [c, c]), ["other", "Другой населённый пункт"]];
+  }
+  function openPicker(kind, trigger) {
+    lastTrigger = trigger; trigger.setAttribute("aria-expanded", "true");
+    const title = kind === "country" ? "Страна" : "Город или село";
+    const cur = kind === "country" ? st.country : st.cityam;
+    const search = kind === "country";
+    layer.innerHTML = `<div class="dim" data-pk="close"></div><div class="pk" role="dialog" aria-modal="true" aria-labelledby="pk-t"><div class="grab"></div><div class="pk-h"><h3 id="pk-t">${title}</h3><button class="x tap" data-pk="close" aria-label="Закрыть">${I("x")}</button></div>${search ? `<label class="pk-s">${I("s")}<span class="sr">Поиск страны</span><input id="pk-q" type="search" autocomplete="off" placeholder="Найти страну"></label>` : ""}<div class="pk-l" role="listbox" aria-labelledby="pk-t" id="pk-l"></div></div>`;
+    const fill = (q) => {
+      const l = pickOptions(kind).filter(([, name]) => !q || name.toLowerCase().includes(q.toLowerCase()));
+      layer.querySelector("#pk-l").innerHTML = l.length ? l.map(([k, name]) => `<button class="pk-o tap" role="option" data-opt="${esc(k)}" data-kind="${kind}" aria-selected="${k === cur}"><span>${esc(name)}</span>${k === cur ? I("check") : ""}</button>`).join("") : `<p class="pk-none">Такой страны нет в списке доставки</p>`;
+    };
+    fill("");
+    mountLayerSheet(".pk", ".grab, .pk-h", {});
+    const q = layer.querySelector("#pk-q");
+    if (q) q.addEventListener("input", () => fill(q.value));
+    requestAnimationFrame(() => (layer.querySelector('[aria-selected="true"]') || q || layer.querySelector(".pk-o"))?.focus({ preventScroll: true }));
+  }
+  function closeLayer() {
+    if (cur && cur.isOpen) { cur.close(); return; }
+    releaseLayer(); cur = null; layer.innerHTML = "";
+  }
+  function releaseLayer() {
+    delete layer.dataset.for;
+    layer.classList.remove("on");
+    if (document.activeElement && layer.contains(document.activeElement)) document.activeElement.blur();
+    if (lastTrigger) { lastTrigger.setAttribute("aria-expanded", "false"); suppressFocus = true; lastTrigger.focus({ preventScroll: true }); setTimeout(() => (suppressFocus = false), 60); }
+  }
+  /* full-screen editor for long answers */
+  function openEditor(id) {
+    const ta = app.querySelector("#f-" + id); if (!ta) return;
+    const fldEl = ta.closest(".fld");
+    const q = fldEl.querySelector("label").textContent.replace("(необязательно)", "").trim();
+    const hint = fldEl.querySelector(".help")?.textContent || "Не пишите номера документов и банковских карт.";
+    lastTrigger = fldEl.querySelector(".expand") || null;
+    layer.innerHTML = `<div class="dim" data-ed="done"></div><div class="ed" role="dialog" aria-modal="true" aria-labelledby="ed-q"><div class="grab ed-grab" aria-hidden="true"></div><div class="ed-bar"><button class="ed-cancel tap" data-ed="cancel">Отмена</button><button class="ed-done tap" data-ed="done">Готово</button></div><div class="ed-body"><p class="ed-q" id="ed-q">${esc(q)}</p><p class="ed-hint">${esc(hint)}</p><textarea class="ed-ta" id="ed-ta" maxlength="2000" aria-labelledby="ed-q">${esc(ta.value)}</textarea><p class="ed-c"><span>Можно писать подробно</span><span><span id="ed-n">${ta.value.length}</span> / 2000</span></p></div></div>`;
+    layer.dataset.for = id;
+    mountLayerSheet(".ed", ".ed-grab, .ed-bar", { onDismiss: () => saveEditor() });
+    const t = layer.querySelector("#ed-ta");
+    t.addEventListener("input", () => (layer.querySelector("#ed-n").textContent = t.value.length));
+    requestAnimationFrame(() => { t.focus({ preventScroll: true }); t.setSelectionRange(t.value.length, t.value.length); });
+  }
+  function saveEditor() {
+    const id = layer.dataset.for, ta = app.querySelector("#f-" + id), t = layer.querySelector("#ed-ta");
+    if (ta && t) { ta.value = t.value; st.form[id] = t.value; if (t.value.trim()) ta.closest(".fld").classList.remove("bad"); }
+  }
+  function closeEditor(save) {
+    if (save) saveEditor();
+    closeLayer();
+  }
+  layer.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-pk],[data-opt],[data-ed]"); if (!b) return;
+    if (b.dataset.pk === "close") { closeLayer(); return; }
+    if (b.dataset.ed) { closeEditor(b.dataset.ed === "done"); return; }
+    if (b.dataset.opt) {
+      if (b.dataset.kind === "country") { st.country = b.dataset.opt; if (st.country !== "AM") st.cityam = ""; }
+      else { st.cityam = b.dataset.opt; }
+      closeLayer(); updateDelivery();
+      if (b.dataset.kind === "cityam") { const next = st.cityam === "other" ? app.querySelector("#f-city") : app.querySelector('[data-pick="cityam"]'); suppressFocus = true; next?.focus({ preventScroll: true }); setTimeout(() => (suppressFocus = false), 60); }
+      else { lastTrigger = app.querySelector('[data-pick="country"]'); suppressFocus = true; lastTrigger?.focus({ preventScroll: true }); setTimeout(() => (suppressFocus = false), 60); }
+    }
+  });
+  layer.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { e.stopPropagation(); if (layer.dataset.for) closeEditor(true); else closeLayer(); return; }
+    if ((e.key === "ArrowDown" || e.key === "ArrowUp") && e.target.closest(".pk")) {
+      const opts = [...layer.querySelectorAll(".pk-o")]; if (!opts.length) return;
+      e.preventDefault(); const i = opts.indexOf(document.activeElement);
+      opts[(i + (e.key === "ArrowDown" ? 1 : -1) + opts.length) % opts.length].focus();
+    }
+  });
+  app.addEventListener("focusin", (e) => {
+    if (suppressFocus || st.fsMode !== "device" || !matchMedia("(pointer: coarse)").matches || layer.classList.contains("on")) return;
+    if (e.target.matches("[data-ta]")) openEditor(e.target.dataset.ta);
+  });
+  app.addEventListener("input", (e) => { const k = e.target.dataset.f; if (!k) return; st.form[k] = e.target.type === "checkbox" ? e.target.checked : e.target.value; if (st.errors) { const fl = e.target.closest(".fld, .check"); if (fl && (e.target.type === "checkbox" ? e.target.checked : e.target.value.trim())) fl.classList.remove("bad"); } });
+  app.addEventListener("change", (e) => { if (e.target.dataset.a === "country") { st.country = e.target.value; updateDelivery(); } if (e.target.dataset.a === "cityam") { st.cityam = e.target.value; app.querySelector("#dc").innerHTML = cityField(); if (st.cityam === "other") app.querySelector("#f-city")?.focus(); } if (e.target.dataset.f === "ack") st.form.ack = e.target.checked; });
+  app.addEventListener("keydown", (e) => { if (e.key === "Escape" && itemSheet.isOpen) itemSheet.close(); });
+
+  /* side panels */
+  const vsw = document.getElementById("vsw"), jump = document.getElementById("jump"), note = document.getElementById("note");
+  vsw.innerHTML = Object.entries(VENUES).map(([k, v]) => `<button data-v="${k}" aria-pressed="${st.venue === k}"><i style="background:linear-gradient(135deg, ${v.primary}, ${v.accent})"></i>${v.name.replace(/^[^«]+«|»$/g, "")}</button>`).join("");
+  vsw.addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (!b) return; st.venue = b.dataset.v; vsw.querySelectorAll("[data-v]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); theme(); show(st.screen); });
+  function side() {
+    let g = "";
+    jump.innerHTML = SCREENS.map(([k, l, grp]) => { const head = grp !== g ? `<p class="grp">${grp}</p>` : ""; g = grp; return head + `<button data-j="${k}" aria-current="${st.screen === k || (k === "s_price" && st.screen === "paid")}">${l}</button>`; }).join("") + `<button class="fillbtn" data-fill>Заполнить заявку примером</button>`;
+    const n = NOTES[st.screen] || NOTES.s_price;
+    note.innerHTML = `<h3>${n[0]}</h3><ul>${n[1].map((x) => `<li>${x}</li>`).join("")}</ul><p class="srv">${n[2]}</p>`;
+  }
+  jump.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-j],[data-fill]"); if (!b) return;
+    if (b.dataset.fill !== undefined) { st.form = { ...EXAMPLE, ack: true }; show("form"); return; }
+    show(b.dataset.j);
+  });
+
+  /* standalone build: the board panels live in a sheet behind the floating button */
+  const menuLayer = document.getElementById("menuLayer");
+  let menuSheet = null;
+  function openMenu() {
+    if (!menuSheet) menuSheet = makeSheet(menuLayer.querySelector(".m-sheet"), menuLayer.querySelector(".m-dim"), ".m-grab, .m-head", { onCloseStart: () => menuLayer.classList.remove("on") });
+    menuLayer.classList.add("on");
+    menuSheet.open();
+  }
+  const closeMenu = () => { if (menuSheet && menuSheet.isOpen) menuSheet.close(); };
+  document.getElementById("menuBtn").addEventListener("click", openMenu);
+  document.getElementById("menuClose").addEventListener("click", closeMenu);
+  menuLayer.querySelector(".m-dim").addEventListener("click", closeMenu);
+  menuLayer.addEventListener("click", (e) => { if (e.target.closest("[data-j], [data-fill]")) setTimeout(closeMenu, 60); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && menuSheet && menuSheet.isOpen) closeMenu(); });
+  document.getElementById("fsmode").addEventListener("click", (e) => { const b = e.target.closest("[data-fs]"); if (!b) return; st.fsMode = b.dataset.fs; document.querySelectorAll("#fsmode [data-fs]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); });
+  const HASH = { status: "s_sub", form: "form", delivery: "delivery", rejected: "s_rej", price: "s_price", search: "search" };
+  theme(); show(HASH[location.hash.slice(1)] || "search");
+})();
+</script>
+
+</body></html>

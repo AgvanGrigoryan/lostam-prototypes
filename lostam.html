@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#f5f8f8">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="lost.am">
+<meta name="robots" content="noindex, nofollow">
+<style>html{-webkit-text-size-adjust:100%}body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
+</head><body>
+<title>lost.am: бюро находок для площадок</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Noto+Sans+Armenian:wght@400;500;600;700&display=swap">
+<style>
+/* lost.am public site in the Sevan identity (visual only). Kind: software for venues.
+   Layout: hero alone on the first screen (claim + live product), then one idea per screen: who it is for, how it works,
+   your brand, protection (deep Sevan band), plans, guests, close. Lake gradients from shore turquoise to deep water. */
+:root {
+  --sev-50: #e8f5f4; --sev-100: #c5e6e4; --sev-300: #78c3c1; --sev-500: #2c9a9e; --sev-700: #0e6673; --sev-800: #0a4f5c; --sev-900: #083a44;
+  --bg: #f5f8f8; --surface: #ffffff; --ink: #0d1f24; --mut: #4a5d62; --line: #dbe5e6;
+  --lake: radial-gradient(90% 70% at 85% 10%, #78c3c1 0%, transparent 60%), radial-gradient(80% 80% at 10% 100%, #0a4f5c 0%, transparent 60%), linear-gradient(150deg, #2c9a9e 0%, #0e6673 55%, #083a44 100%);
+  --disp: "Geologica", "Noto Sans Armenian", system-ui, sans-serif; --text: "Inter", "Noto Sans Armenian", system-ui, sans-serif;
+  --r: 22px; --ease: cubic-bezier(0.23, 1, 0.32, 1);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #071c21; --surface: #0c2a31; --ink: #e6f2f2; --mut: #9fbcbf; --line: #17404a; color-scheme: dark; } }
+:root[data-theme="dark"] { --bg: #071c21; --surface: #0c2a31; --ink: #e6f2f2; --mut: #9fbcbf; --line: #17404a; color-scheme: dark; }
+* { box-sizing: border-box; }
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; scroll-padding-top: 80px; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 17px/1.55 var(--text); }
+::selection { background: var(--sev-100); color: var(--sev-900); }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--sev-500); outline-offset: 3px; border-radius: 6px; }
+.wrap { width: 100%; max-width: 1240px; margin: 0 auto; padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3, p { margin: 0; }
+h2 { font: 600 clamp(32px, 4.4vw, 54px)/1.04 var(--disp); letter-spacing: -0.032em; text-wrap: balance; }
+.lead { font-size: clamp(17px, 1.5vw, 20px); color: var(--mut); max-width: 56ch; line-height: 1.5; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 54px; padding: 0 24px; border-radius: 16px; font: 600 16.5px var(--text); text-decoration: none; border: 0; cursor: pointer; transition: transform 160ms var(--ease), box-shadow 220ms ease, background-color 220ms ease; touch-action: manipulation; }
+.btn:active { transform: scale(0.97); }
+.btn.pri { background: var(--sev-700); color: #fff; box-shadow: 0 10px 26px rgb(14 102 115 / 0.3); }
+.btn.sec { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line); }
+@media (hover: hover) and (pointer: fine) {
+  .btn.pri:hover { background: var(--sev-800); transform: translateY(-1px); }
+  .btn.sec:hover { box-shadow: inset 0 0 0 1.5px var(--sev-500); transform: translateY(-1px); }
+  .lift:hover { transform: translateY(-2px); box-shadow: 0 18px 40px rgb(8 58 68 / 0.12); }
+  .zoom:hover img { transform: scale(1.03); }
+  .nav a.link:hover::after { transform: scaleX(1); }
+}
+.lift { transition: transform 260ms var(--ease), box-shadow 260ms ease; }
+.zoom img { transition: transform 700ms var(--ease); }
+.gem { display: inline-block; width: 22px; height: 22px; border-radius: 7px; background: var(--lake); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3); flex: none; }
+.ico { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* nav */
+.nav { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 50; background: color-mix(in srgb, var(--bg) 82%, transparent); -webkit-backdrop-filter: blur(18px) saturate(170%); backdrop-filter: blur(18px) saturate(170%); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 60; background: var(--bg); }
+.nav .wrap { display: flex; align-items: center; gap: 28px; height: 72px; }
+.logo { display: inline-flex; align-items: center; gap: 10px; font: 700 21px var(--disp); letter-spacing: -0.03em; text-decoration: none; }
+.links { display: flex; gap: 26px; margin-left: 12px; }
+.nav a.link { position: relative; font-size: 15.5px; font-weight: 500; text-decoration: none; color: var(--mut); }
+.nav a.link::after { content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: 2px; border-radius: 1px; background: var(--sev-500); transform: scaleX(0); transform-origin: left; transition: transform 260ms var(--ease); }
+.nav .end { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+.nav .lang { font-size: 14.5px; color: var(--mut); display: flex; gap: 10px; }
+.nav .lang b { color: var(--ink); }
+.nav .btn { height: 44px; padding: 0 18px; font-size: 15px; border-radius: 13px; }
+.burger { display: none; width: 44px; height: 44px; border-radius: 12px; border: 0; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line); color: var(--ink); place-items: center; font-size: 22px; }
+@media (max-width: 960px) { .links, .nav .lang, .nav .in { display: none; } .burger { display: grid; } }
+@media (max-width: 480px) { .nav .btn.pri { display: none; } .phone { transform: scale(0.88); transform-origin: top center; } .f1 { width: 190px; } }
+
+/* hero */
+.hero { min-height: calc(100svh - 72px); display: flex; align-items: center; padding-block: 32px 48px; }
+.hero .wrap { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 56px; align-items: center; }
+.hero h1 { font: 600 clamp(38px, 5.4vw, 72px)/1.0 var(--disp); letter-spacing: -0.035em; text-wrap: balance; }
+.hero .lead { margin-top: 22px; }
+.hero .acts { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+.fact { display: flex; align-items: center; gap: 10px; margin-top: 26px; font-size: 15.5px; color: var(--mut); }
+.fact b { color: var(--ink); font-weight: 650; }
+.fact .ok { width: 26px; height: 26px; border-radius: 50%; background: var(--sev-50); color: var(--sev-700); display: grid; place-items: center; font-size: 15px; }
+.stage { position: relative; height: min(640px, 74svh); min-height: 520px; border-radius: 36px; background: var(--lake); overflow: hidden; box-shadow: 0 30px 70px rgb(8 58 68 / 0.22); }
+.stage::before { content: ""; position: absolute; inset: 0; background: radial-gradient(60% 40% at 30% 20%, rgb(255 255 255 / 0.22), transparent 70%); }
+.phone { position: absolute; left: 50%; top: 52px; width: 292px; margin-left: -170px; height: 600px; border-radius: 44px; padding: 8px; background: #071418; box-shadow: 0 30px 60px rgb(4 24 28 / 0.45); }
+.screen { height: 100%; border-radius: 37px; overflow: hidden; background: #f5f6f8; color: #14161a; font: 400 13px/1.4 var(--text); }
+.sh { position: relative; height: 170px; color: #fff; padding: 38px 14px 0; }
+.sh img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.sh::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(0 0 0 / 0.35), rgb(0 0 0 / 0) 35%, rgb(31 78 140 / 0.35) 60%, rgb(17 43 77 / 0.92)); }
+.sh > * { position: relative; z-index: 1; }
+.sh .pl { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 700; padding: 3px 8px 3px 4px; border-radius: 999px; background: rgb(255 255 255 / 0.18); }
+.sh .pl i { width: 12px; height: 12px; border-radius: 4px; background: var(--lake); }
+.sh .vn { margin-top: 44px; font-weight: 650; font-size: 13px; display: flex; align-items: center; gap: 8px; }
+.sh .vn span { width: 26px; height: 26px; border-radius: 8px; background: #fff; display: grid; place-items: center; }
+.sh h4 { font: 600 19px/1.05 var(--disp); letter-spacing: -0.02em; margin: 6px 0 0; }
+.ssearch { margin: -14px 12px 0; position: relative; z-index: 2; height: 40px; border-radius: 13px; background: #fff; box-shadow: 0 8px 20px rgb(0 0 0 / 0.12); display: flex; align-items: center; gap: 8px; padding: 0 12px; color: #6b7280; font-size: 12.5px; }
+.schips { display: flex; gap: 6px; padding: 12px 12px 0; overflow: hidden; }
+.schips span { flex: none; height: 28px; border-radius: 999px; padding: 0 10px; display: inline-flex; align-items: center; font-size: 11.5px; font-weight: 600; background: #fff; box-shadow: inset 0 0 0 1px #e4e7eb; }
+.schips span:first-child { background: #1f4e8c; color: #fff; box-shadow: none; }
+.sgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 8px; padding: 12px; }
+.sgrid div { display: grid; gap: 5px; }
+.sgrid .ph { display: block; position: relative; aspect-ratio: 1; border-radius: 14px; overflow: hidden; }
+.sgrid img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sgrid .tg { position: absolute; left: 6px; bottom: 6px; font: 700 9px/18px var(--text); height: 18px; padding: 0 6px; border-radius: 5px 9px 9px 5px; color: #fff; background: linear-gradient(135deg, #12707d, #0a4f5c); letter-spacing: 0.04em; }
+.sgrid b { font-size: 11.5px; font-weight: 600; line-height: 1.25; }
+.float { position: absolute; background: var(--surface); color: var(--ink); border-radius: 20px; box-shadow: 0 18px 40px rgb(4 24 28 / 0.28); padding: 14px 16px; }
+.f1 { right: 22px; bottom: 54px; width: 236px; display: grid; gap: 10px; }
+.f1 .row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.f1 .row i { height: 5px; border-radius: 3px; background: var(--line); }
+.f1 .row i.on { background: var(--lake); }
+.f1 .lb { display: grid; grid-template-columns: repeat(4, 1fr); font-size: 10.5px; color: var(--mut); }
+.f1 .lb span:nth-child(-n+3) { color: var(--sev-700); font-weight: 650; }
+.f1 h5 { margin: 0; font: 600 16px var(--disp); color: #157f4f; }
+.f1 p { font-size: 12.5px; color: var(--mut); }
+.f2 { left: 22px; top: 140px; display: flex; align-items: center; gap: 10px; padding: 10px 14px 10px 10px; font-size: 13px; font-weight: 600; }
+.f2 .gem { width: 30px; height: 30px; border-radius: 10px; }
+.f2 small { display: block; font-weight: 400; color: var(--mut); font-size: 12px; }
+[data-enter] { animation: enter 900ms var(--ease) both; }
+[data-enter="2"] { animation-delay: 120ms; } [data-enter="3"] { animation-delay: 260ms; } [data-enter="4"] { animation-delay: 420ms; }
+@keyframes enter { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@media (max-width: 960px) {
+  .hero { min-height: auto; padding-top: 18px; }
+  .hero .wrap { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+  .stage { height: 600px; }
+  .f1 { right: 12px; bottom: 18px; width: 210px; }
+  .f2 { left: 12px; top: 24px; }
+}
+
+/* sections */
+section.s { padding-block: clamp(80px, 11vw, 140px); }
+.shead { display: grid; gap: 16px; margin-bottom: 48px; }
+.who { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+.who a { text-decoration: none; display: grid; gap: 14px; }
+.who .pic { display: block; aspect-ratio: 4 / 5; border-radius: var(--r); overflow: hidden; background: var(--sev-100); }
+.who img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.who h3 { font: 600 21px/1.15 var(--disp); letter-spacing: -0.015em; }
+.who p { color: var(--mut); font-size: 15.5px; margin-top: -6px; }
+@media (max-width: 960px) { .who { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.steps3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; counter-reset: st; }
+.step { background: var(--surface); border-radius: 26px; padding: 22px; box-shadow: inset 0 0 0 1px var(--line); display: grid; gap: 16px; align-content: start; counter-increment: st; }
+.step .no { width: 40px; height: 40px; border-radius: 13px; background: var(--sev-50); color: var(--sev-700); display: grid; place-items: center; font: 700 17px var(--disp); }
+.step .no::before { content: counter(st); }
+.step h3 { font: 600 22px/1.15 var(--disp); letter-spacing: -0.015em; }
+.step p { color: var(--mut); font-size: 15.5px; }
+.frag { border-radius: 18px; background: var(--bg); padding: 14px; display: grid; gap: 10px; min-height: 196px; align-content: start; }
+.reg { display: grid; grid-template-columns: 86px minmax(0, 1fr); gap: 12px; align-items: start; }
+.reg .ph { display: block; aspect-ratio: 1; border-radius: 14px; overflow: hidden; }
+.reg img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.reg .f { display: grid; gap: 6px; font-size: 13px; }
+.reg .in { background: var(--surface); border-radius: 10px; padding: 7px 10px; box-shadow: inset 0 0 0 1px var(--line); }
+.reg .chips { display: flex; gap: 5px; flex-wrap: wrap; }
+.reg .chips span { font-size: 11.5px; padding: 3px 8px; border-radius: 999px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+.reg .chips span.on { background: var(--sev-700); color: #fff; box-shadow: none; }
+.minibtn { height: 38px; border-radius: 11px; background: var(--sev-700); color: #fff; font-weight: 600; font-size: 14px; display: grid; place-items: center; }
+.gal { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.gal div { position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; }
+.gal img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gal i { position: absolute; left: 5px; bottom: 5px; font: 700 9px/16px var(--text); font-style: normal; height: 16px; padding: 0 5px; border-radius: 4px 8px 8px 4px; color: #fff; background: linear-gradient(135deg, #12707d, #0a4f5c); }
+.gal div.hit { box-shadow: 0 0 0 3px var(--sev-500); }
+.trk { display: grid; gap: 10px; }
+.trk .row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.trk .row i { height: 6px; border-radius: 3px; background: var(--line); }
+.trk .row i.on { background: var(--lake); }
+.trk .lb { display: grid; grid-template-columns: repeat(4, 1fr); font-size: 11.5px; color: var(--mut); }
+.trk .lb span.on { color: var(--sev-700); font-weight: 650; }
+.trk .card { background: var(--surface); border-radius: 14px; padding: 12px; font-size: 13.5px; box-shadow: inset 0 0 0 1px var(--line); display: grid; gap: 4px; }
+.trk .card b { color: #157f4f; font: 600 16px var(--disp); }
+.trk .two { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 12.5px; font-weight: 600; }
+.trk .two span { background: var(--surface); border-radius: 10px; padding: 8px; box-shadow: inset 0 0 0 1px var(--line); text-align: center; }
+@media (max-width: 960px) { .steps3 { grid-template-columns: minmax(0, 1fr); } }
+
+.brand { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 56px; align-items: center; }
+.brand ul { list-style: none; margin: 28px 0 0; padding: 0; display: grid; gap: 14px; }
+.brand li { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 14px; align-items: start; font-size: 16.5px; }
+.brand li .ic { width: 36px; height: 36px; border-radius: 12px; background: var(--sev-50); color: var(--sev-700); display: grid; place-items: center; font-size: 19px; }
+.brand li small { display: block; color: var(--mut); font-size: 14.5px; }
+.heads { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.vh { border-radius: 24px; overflow: hidden; background: var(--surface); box-shadow: 0 14px 34px rgb(8 58 68 / 0.1); }
+.vh .top { height: 150px; position: relative; padding: 14px; color: #fff; display: flex; flex-direction: column; justify-content: flex-end; }
+.vh .lg { width: 38px; height: 38px; border-radius: 11px; background: #fff; display: grid; place-items: center; margin-bottom: 8px; }
+.vh .lg svg { height: 24px; width: auto; }
+.vh .nm { font-weight: 650; font-size: 14px; line-height: 1.2; }
+.vh .bd { padding: 12px; display: grid; gap: 8px; }
+.vh .q { height: 30px; border-radius: 10px; background: var(--bg); }
+.vh .b { height: 34px; border-radius: 11px; color: #fff; font-weight: 600; font-size: 12.5px; display: grid; place-items: center; }
+.vh .t { justify-self: start; font: 700 10px/18px var(--text); height: 18px; padding: 0 7px; border-radius: 5px 9px 9px 5px; color: #fff; background: linear-gradient(135deg, #12707d, #0a4f5c); }
+.vh:nth-child(2) { transform: translateY(26px); }
+@media (max-width: 960px) { .brand { grid-template-columns: minmax(0, 1fr); } .heads { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .vh:nth-child(2) { transform: none; } }
+@media (max-width: 560px) { .heads { grid-template-columns: minmax(0, 1fr); } }
+
+.deep { background: var(--lake); color: #fff; border-radius: 40px; margin-inline: max(12px, env(safe-area-inset-left, 0px)); overflow: hidden; position: relative; }
+.deep::before { content: ""; position: absolute; inset: 0; background: radial-gradient(50% 50% at 70% 0%, rgb(255 255 255 / 0.16), transparent 70%); }
+.deep .wrap { position: relative; }
+.deep h2 { color: #fff; max-width: 18ch; }
+.deep .lead { color: rgb(255 255 255 / 0.84); }
+.prom { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; margin-top: 52px; border-top: 1px solid rgb(255 255 255 / 0.2); }
+.prom div { padding: 28px 24px 28px 0; border-bottom: 1px solid rgb(255 255 255 / 0.2); display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 16px; align-items: start; }
+.prom div:nth-child(odd) { padding-right: 40px; }
+.prom .ic { width: 44px; height: 44px; border-radius: 14px; background: rgb(255 255 255 / 0.14); display: grid; place-items: center; font-size: 22px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2); }
+.prom h3 { font: 600 22px/1.2 var(--disp); letter-spacing: -0.015em; }
+.prom p { color: rgb(255 255 255 / 0.8); font-size: 15.5px; margin-top: 6px; }
+@media (max-width: 760px) { .prom { grid-template-columns: minmax(0, 1fr); } .prom div:nth-child(odd) { padding-right: 0; } }
+
+.plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; align-items: stretch; }
+.plan { background: var(--surface); border-radius: 26px; padding: 26px; box-shadow: inset 0 0 0 1px var(--line); display: grid; gap: 14px; align-content: start; }
+.plan.main { box-shadow: inset 0 0 0 2px var(--sev-500), 0 20px 44px rgb(14 102 115 / 0.14); position: relative; }
+.plan .badge { justify-self: start; font-size: 13px; font-weight: 650; color: var(--sev-700); background: var(--sev-50); padding: 5px 10px; border-radius: 999px; }
+.plan h3 { font: 600 24px var(--disp); letter-spacing: -0.015em; }
+.plan .price { font: 600 40px/1 var(--disp); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.plan .price small { font: 500 15px var(--text); color: var(--mut); letter-spacing: 0; }
+.plan ul { margin: 4px 0 0; padding: 0; list-style: none; display: grid; gap: 9px; font-size: 15.5px; }
+.plan li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; align-items: start; }
+.plan li .ico { color: var(--sev-500); margin-top: 4px; }
+.plan .btn { margin-top: 10px; width: 100%; }
+.extra { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 10px 28px; color: var(--mut); font-size: 15.5px; }
+.extra b { color: var(--ink); }
+@media (max-width: 960px) { .plans { grid-template-columns: minmax(0, 1fr); } }
+
+.guest { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: center; }
+.qr { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 24px; align-items: center; background: var(--surface); border-radius: 28px; padding: 24px; box-shadow: inset 0 0 0 1px var(--line); }
+.qr svg { width: 150px; height: 150px; border-radius: 16px; background: #fff; padding: 10px; box-shadow: inset 0 0 0 1px var(--line); }
+.qr h3 { font: 600 22px/1.2 var(--disp); letter-spacing: -0.015em; }
+.qr p { color: var(--mut); font-size: 15.5px; margin-top: 8px; }
+.gsteps { list-style: none; margin: 30px 0 0; padding: 0; display: grid; gap: 16px; counter-reset: g; }
+.gsteps li { counter-increment: g; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 14px; font-size: 16.5px; }
+.gsteps li::before { content: counter(g); width: 34px; height: 34px; border-radius: 50%; background: var(--sev-700); color: #fff; display: grid; place-items: center; font: 700 15px var(--disp); }
+.gsteps small { display: block; color: var(--mut); font-size: 14.5px; }
+@media (max-width: 960px) { .guest { grid-template-columns: minmax(0, 1fr); } .qr { grid-template-columns: 110px minmax(0, 1fr); } .qr svg { width: 110px; height: 110px; } }
+
+.close { text-align: center; display: grid; justify-items: center; gap: 20px; }
+.close h2 { max-width: 20ch; }
+.close .acts { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 8px; }
+.close .mail { font-size: 15.5px; color: var(--mut); }
+.close .mail b { color: var(--ink); user-select: all; }
+footer { border-top: 1px solid var(--line); padding-block: 40px 56px; }
+footer .wrap { display: grid; grid-template-columns: 1.2fr repeat(3, 1fr); gap: 28px; }
+footer h4 { margin: 0 0 12px; font: 600 15px var(--disp); }
+footer a { display: block; text-decoration: none; color: var(--mut); font-size: 15px; padding: 4px 0; }
+footer p { color: var(--mut); font-size: 14.5px; margin-top: 12px; max-width: 34ch; }
+footer .credits { grid-column: 1 / -1; font-size: 13px; color: var(--mut); border-top: 1px solid var(--line); padding-top: 20px; }
+@media (max-width: 760px) { footer .wrap { grid-template-columns: 1fr 1fr; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition-duration: 1ms !important; } }
+</style>
+
+<header class="nav"><div class="wrap">
+  <a class="logo" href="#top"><span class="gem"></span>lost.am</a>
+  <nav class="links" aria-label="Разделы"><a class="link" href="#how">Как это работает</a><a class="link" href="#brand">Для площадок</a><a class="link" href="#plans">Тарифы</a><a class="link" href="#guests">Потеряли вещь?</a></nav>
+  <div class="end"><span class="lang"><span lang="hy">Հայ</span><b>Рус</b><span lang="en">Eng</span></span><a class="btn sec in" href="#close">Войти</a><a class="btn pri" href="#close">Подключить площадку</a><button class="burger" aria-label="Открыть меню" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
+</div></header>
+
+<main id="top">
+  <section class="hero"><div class="wrap">
+    <div>
+      <h1 data-enter>Бюро находок онлайн для торговых центров, отелей и мероприятий</h1>
+      <p class="lead" data-enter="2">Сотрудник фотографирует найденную вещь — гость находит её на странице вашей площадки и подаёт заявку. Вещь отдают только после проверки примет: лично или доставкой.</p>
+      <div class="acts" data-enter="3"><a class="btn pri" href="#close">Подключить площадку</a><a class="btn sec" href="#guests">Я потерял вещь</a></div>
+      <p class="fact" data-enter="3"><span class="ok"><svg class="ico" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span><b>60 дней бесплатно</b>, на армянском, русском и английском</span></p>
+    </div>
+    <div class="stage" data-enter="2">
+      <div class="phone" data-enter="4"><div class="screen">
+        <div class="sh"><img src="img/cover.webp" alt=""><span class="pl"><i></i>lost.am</span><p class="vn"><span><svg viewBox="0 0 30 30" width="18"><circle cx="15" cy="15" r="14" fill="#1f4e8c"/><path d="M15 6l4.5 13L15 16l-4.5 3z" fill="#fff"/></svg></span>ТЦ «Северный»</p><h4>Потеряли что-то у нас?</h4></div>
+        <div class="ssearch"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.4-4.4"/></svg>Например, ключи</div>
+        <div class="schips"><span>Электроника</span><span>Ключи</span><span>Сумки</span><span>Одежда</span></div>
+        <div class="sgrid"><div><span class="ph"><img src="img/earbuds.webp" alt=""><span class="tg">SEV-0447</span></span><b>Наушники в белом футляре</b></div><div><span class="ph"><img src="img/phone.webp" alt=""><span class="tg">SEV-0442</span></span><b>Смартфон в чёрном чехле</b></div><div><span class="ph"><img src="img/keys.webp" alt=""><span class="tg">SEV-0436</span></span><b>Ключи с брелоком-сердцем</b></div><div><span class="ph"><img src="img/wallet.webp" alt=""><span class="tg">SEV-0440</span></span><b>Чёрный кожаный кошелёк</b></div></div>
+      </div></div>
+      <div class="float f2"><span class="gem"></span><span>Защищено lost.am<small>Контакты видит только бюро</small></span></div>
+      <div class="float f1"><div class="row"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div><div class="lb"><span>Подана</span><span>Проверка</span><span>Одобрена</span><span>Выдана</span></div><h5>Вещь ваша</h5><p>Заберите в бюро или закажите доставку.</p></div>
+    </div>
+  </div></section>
+
+  <section class="s" id="who"><div class="wrap">
+    <div class="shead"><h2>Для мест, где люди теряют вещи каждый день</h2><p class="lead">У каждой площадки своя страница находок с её логотипом, правилами и часами работы бюро.</p></div>
+    <div class="who">
+      <a class="lift zoom" href="#brand"><span class="pic"><img src="img/v-mall.webp" alt="Галерея торгового центра"></span><h3>Торговые центры</h3><p>Фуд-корт, кино, парковка: всё найденное в одном списке с фото.</p></a>
+      <a class="lift zoom" href="#brand"><span class="pic"><img src="img/v-hotel.webp" alt="Лобби отеля"></span><h3>Отели</h3><p>Вещи гостей после выезда — с доставкой домой, даже за границу.</p></a>
+      <a class="lift zoom" href="#brand"><span class="pic"><img src="img/v-fest.webp" alt="Сцена концерта"></span><h3>Мероприятия</h3><p>Страница на время фестиваля и ещё 60 дней после.</p></a>
+      <a class="lift zoom" href="#brand"><span class="pic"><img src="img/v-gym.webp" alt="Зал фитнес-клуба"></span><h3>Фитнес и SPA</h3><p>Раздевалки и залы: наушники, ключи, часы находят хозяев.</p></a>
+    </div>
+  </div></section>
+
+  <section class="s" id="how"><div class="wrap">
+    <div class="shead"><h2>Три шага от находки до хозяина</h2><p class="lead">Сотрудники работают с телефона, гость ничего не устанавливает и не регистрируется.</p></div>
+    <div class="steps3">
+      <article class="step lift"><span class="no"></span><h3>Сотрудник снимает находку</h3><p>Фото, категория, где нашли. Приметы для проверки видят только сотрудники.</p>
+        <div class="frag"><div class="reg"><span class="ph"><img src="img/headphones.webp" alt=""></span><div class="f"><span class="in">Наушники с красным проводом</span><span class="chips"><span class="on">Электроника</span><span>Ключи</span><span>Сумки</span></span><span class="in">Кинотеатр, зал 1</span></div></div><span class="minibtn">Опубликовать</span></div></article>
+      <article class="step lift"><span class="no"></span><h3>Гость узнаёт свою вещь</h3><p>На странице площадки — фото найденного по дням. Узнать по фото быстрее, чем описать словами.</p>
+        <div class="frag"><div class="gal"><div><img src="img/cap.webp" alt=""><i>SEV-0446</i></div><div class="hit"><img src="img/headphones.webp" alt=""><i>SEV-0439</i></div><div><img src="img/teddy.webp" alt=""><i>SEV-0444</i></div><div><img src="img/gloves.webp" alt=""><i>SEV-0445</i></div><div><img src="img/notebook.webp" alt=""><i>SEV-0438</i></div><div><img src="img/camera.webp" alt=""><i>SEV-0433</i></div></div></div></article>
+      <article class="step lift"><span class="no"></span><h3>Бюро сверяет приметы</h3><p>Отдаёт лично или отправляет доставкой. Каждая выдача остаётся в истории.</p>
+        <div class="frag"><div class="trk"><div class="row"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div><div class="lb"><span class="on">Подана</span><span class="on">Проверка</span><span class="on">Одобрена</span><span>Выдана</span></div><div class="card"><b>Вещь ваша</b>Приметы совпали.</div><div class="two"><span>Забрать в бюро</span><span>Доставка</span></div></div></div></article>
+    </div>
+  </div></section>
+
+  <section class="s" id="brand"><div class="wrap brand">
+    <div><h2>Страница вашей площадки — в вашем стиле</h2>
+      <ul>
+        <li><span class="ic"><svg class="ico" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 15l3-3 2 2 3-4"/></svg></span><span>Логотип, фото и цвета площадки<small>Кнопки и шапка подстраиваются под ваш цвет, текст остаётся читаемым.</small></span></li>
+        <li><span class="ic"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.2-3.6 3.9-5.4 7-5.4s5.8 1.8 7 5.4"/></svg></span><span>Роли сотрудников<small>Регистратор, ответственный за возврат, администратор — каждый видит своё.</small></span></li>
+        <li><span class="ic"><svg class="ico" viewBox="0 0 24 24"><path d="M5 6.5h14M5 12h14M5 17.5h9"/></svg></span><span>История всех действий<small>Кто зарегистрировал, кто проверил, кто выдал и когда.</small></span></li>
+        <li><span class="ic"><svg class="ico" viewBox="0 0 24 24"><path d="M3 6.5h11v9H3zM14 9.5h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/></svg></span><span>Доставка, которая снижает подписку<small>С каждой оплаченной доставки — скидка на следующий счёт, до половины.</small></span></li>
+      </ul></div>
+    <div class="heads">
+      <div class="vh lift"><div class="top" style="background:linear-gradient(160deg,#1f4e8c,#112b4d)"><span class="lg"><svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="14" fill="#1f4e8c"/><path d="M15 6l4.5 13L15 16l-4.5 3z" fill="#fff"/></svg></span><span class="nm">ТЦ у дома</span></div><div class="bd"><span class="q"></span><span class="t">SEV-0442</span><span class="b" style="background:#1f4e8c">Это моя вещь</span></div></div>
+      <div class="vh lift"><div class="top" style="background:radial-gradient(120% 90% at 100% 0%, #c9a227cc, transparent 55%), linear-gradient(160deg,#7b1e3a,#441020)"><span class="lg"><svg viewBox="0 0 30 30"><text x="5" y="21" font-family="Georgia, serif" font-size="17" fill="#7b1e3a">D</text><text x="15" y="21" font-family="Georgia, serif" font-size="17" fill="#c9a227">P</text></svg></span><span class="nm">Отель в центре</span></div><div class="bd"><span class="q"></span><span class="t">DPZ-0118</span><span class="b" style="background:#7b1e3a">Это моя вещь</span></div></div>
+      <div class="vh lift"><div class="top" style="background:radial-gradient(120% 90% at 100% 0%, #ff8a00cc, transparent 55%), linear-gradient(160deg,#d6246e,#76143d)"><span class="lg"><svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="14" fill="#d6246e"/><circle cx="15" cy="17" r="5.5" fill="#fff"/></svg></span><span class="nm">Летний фестиваль</span></div><div class="bd"><span class="q"></span><span class="t">LVR-0031</span><span class="b" style="background:#d6246e">Это моя вещь</span></div></div>
+    </div>
+  </div></section>
+
+  <section class="s" style="padding-block:0"><div class="deep"><div class="wrap" style="padding-block:clamp(72px,10vw,120px)">
+    <h2>Защита встроена, а не настраивается</h2>
+    <p class="lead" style="margin-top:18px">Одинаково на каждой площадке, без лишних кнопок.</p>
+    <div class="prom">
+      <div><span class="ic"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.2-3.6 3.9-5.4 7-5.4s5.8 1.8 7 5.4"/></svg></span><span><h3>Гостю не нужна регистрация</h3><p>Заявка — по почте, доступ — по защищённой ссылке.</p></span></div>
+      <div><span class="ic"><svg class="ico" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg></span><span><h3>Контакты видит только бюро</h3><p>На странице вещи — ни имён, ни телефонов, ни ответов.</p></span></div>
+      <div><span class="ic"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3 5 6v6c0 4.2 2.9 7.6 7 9 4.1-1.4 7-4.8 7-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span><span><h3>Приметы проверяет человек</h3><p>Скрытые признаки вещи знает только сотрудник.</p></span></div>
+      <div><span class="ic"><svg class="ico" viewBox="0 0 24 24"><path d="M5 6.5h14M5 12h14M5 17.5h9"/></svg></span><span><h3>Двойной выдачи не бывает</h3><p>Одна вещь — одна выдача, записанная в истории.</p></span></div>
+    </div>
+  </div></div></section>
+
+  <section class="s" id="plans"><div class="wrap">
+    <div class="shead"><h2>Тарифы без сюрпризов</h2><p class="lead">60 дней бесплатно на тарифе «Бизнес». Платите после — по счёту, переводом.</p></div>
+    <div class="plans">
+      <article class="plan lift"><h3>Мини</h3><p class="price">4 900 <small>драм в месяц</small></p><ul><li><svg class="ico" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>1 площадка</li><li><svg class="ico" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>До 3 сотрудников</li><li><svg class="ico" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Находки, заявки, доставка</li></ul><a class="btn sec" href="#close">Выбрать «Мини»</a></article>
+      <article class="plan main lift"><span class="badge">60 дней бесплатно</span><h3>Бизнес</h3><p class="price">9 900 <small>драм в месяц</small></p><ul><li><svg class="ico" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>До 3 площадок</li><li><svg class="ico" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>До 15 сотрудников</li><li><svg class="ico" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Свой домен и отчёты</li></ul><a class="btn pri" href="#close">Начать бесплатно</a></article>
+      <article class="plan lift"><h3>Сеть</h3><p class="price">29 900 <small>драм в месяц</small></p><ul><li><svg class="ico" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Площадки без ограничения</li><li><svg class="ico" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Сотрудники без ограничения</li><li><svg class="ico" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Мероприятия без доплаты</li></ul><a class="btn sec" href="#close">Выбрать «Сеть»</a></article>
+    </div>
+    <p class="extra"><span><b>Год</b> — по цене 10 месяцев</span><span><b>Одно мероприятие</b> — от 39 000 драм</span><span><b>Аэропорты и транспорт</b> — по договору</span></p>
+  </div></section>
+
+  <section class="s" id="guests"><div class="wrap guest">
+    <div><h2>Потеряли вещь?</h2><p class="lead" style="margin-top:18px">Ищите на странице бюро находок того места, где вы были. Регистрация не нужна.</p>
+      <ol class="gsteps"><li><span>Отсканируйте QR-код на стойке информации<small>или откройте ссылку на сайте площадки</small></span></li><li><span>Найдите свою вещь по фото<small>по категории и примерной дате</small></span></li><li><span>Подайте заявку и подтвердите почту<small>бюро сверит приметы и напишет вам</small></span></li></ol></div>
+    <div class="qr lift"><svg viewBox="0 0 29 29" shape-rendering="crispEdges" aria-label="QR-код страницы площадки"><path fill="#0a4f5c" d="M0 0h7v7H0zM22 0h7v7h-7zM0 22h7v7H0z"/><path fill="#fff" d="M1 1h5v5H1zM23 1h5v5h-5zM1 23h5v5H1z"/><path fill="#0a4f5c" d="M2 2h3v3H2zM24 2h3v3h-3zM2 24h3v3H2zM9 0h2v2H9zM13 1h2v3h-2zM9 4h3v2H9zM16 3h2v2h-2zM18 0h2v3h-2zM9 8h2v3H9zM12 9h3v2h-3zM16 7h3v2h-3zM20 9h2v2h-2zM23 9h3v2h-3zM0 9h3v2H0zM4 11h3v2H4zM0 14h2v3H0zM3 15h3v2H3zM8 13h2v2H8zM11 12h2v4h-2zM14 14h3v2h-3zM18 12h2v3h-2zM21 13h3v2h-3zM25 12h4v2h-4zM8 17h3v2H8zM12 18h2v3h-2zM15 17h3v2h-3zM19 16h2v3h-2zM22 17h3v2h-3zM26 16h3v3h-3zM9 21h2v3H9zM13 22h3v2h-3zM17 20h2v3h-2zM20 21h3v2h-3zM24 21h2v3h-2zM9 26h3v3H9zM14 25h2v4h-2zM18 25h3v2h-3zM22 25h2v4h-2zM26 25h3v2h-3z"/></svg>
+      <div><h3>QR-код у каждого бюро</h3><p>Площадка печатает его на стойке информации, в номерах отеля и на билетах мероприятия.</p></div></div>
+  </div></section>
+
+  <section class="s" id="close"><div class="wrap close">
+    <span class="gem" style="width:56px;height:56px;border-radius:18px"></span>
+    <h2>Подключите бюро находок вашей площадки</h2>
+    <p class="lead">Мы создадим страницу площадки и пригласим администратора. Первые 60 дней бесплатно.</p>
+    <div class="acts"><a class="btn pri" href="#close">Подключить площадку</a><a class="btn sec" href="#plans">Сравнить тарифы</a></div>
+    <p class="mail">или напишите: <b>hello@lostam.example</b></p>
+  </div></section>
+</main>
+
+<footer><div class="wrap">
+  <div><a class="logo" href="#top"><span class="gem"></span>lost.am</a><p>Бюро находок онлайн для площадок Армении. Армянский, русский, английский.</p></div>
+  <div><h4>Площадкам</h4><a href="#how">Как это работает</a><a href="#brand">Возможности</a><a href="#plans">Тарифы</a></div>
+  <div><h4>Гостям</h4><a href="#guests">Потеряли вещь?</a><a href="#guests">Как подать заявку</a></div>
+  <div><h4>lost.am</h4><a href="#close">Вход для сотрудников</a><a href="#close">Контакты</a><a href="#close">Конфиденциальность</a></div>
+  <p class="credits">Фотографии: WordPress Photo Directory, лицензия CC0.</p>
+</div></footer>
+
+</body></html>
