@@ -314,6 +314,20 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .ct-lm { padding-top: 12px; border-top: 1px solid var(--g-line); grid-template-columns: 28px minmax(0, 1fr); font-size: 14px; }
 .ct-lm .gem { width: 24px; height: 24px; border-radius: 7px; }
 .ct-lm b { font-size: 14.5px; }
+
+/* schedule sheet */
+.vopen.tap { font: inherit; font-size: 13px; color: inherit; display: inline-flex; align-items: center; gap: 6px; margin-top: 3px; padding: 4px 8px 4px 0; border-radius: 8px; }
+.vopen.tap svg.i { font-size: 15px; opacity: 0.85; }
+.hrs { display: grid; gap: 2px; padding: 0 6px; }
+.hrs-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 46px; padding: 0 12px; border-radius: 13px; font-size: 16px; font-variant-numeric: tabular-nums; }
+.hrs-row.today { background: var(--brand-soft); color: var(--brand-ink); font-weight: 650; }
+.hrs-row.today small { font-size: 12px; font-weight: 700; background: var(--brand); color: var(--on-brand); border-radius: 999px; padding: 2px 8px; margin-left: 8px; }
+.hrs-row.closed span:last-child { color: var(--g-mut); }
+.hrs-h { font: 600 15px "Geologica", sans-serif; margin: 14px 18px 4px; color: var(--g-ink); }
+.hrs-note { margin: 10px 18px 0; font-size: 13.5px; color: var(--g-mut); line-height: 1.45; }
+.hrs-now { margin: 0 18px 8px; display: flex; align-items: center; gap: 8px; font-size: 14.5px; }
+.hrs-now i { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px rgb(21 127 79 / 0.18); }
+.hrs-link { justify-self: start; display: inline-flex; align-items: center; gap: 6px; font-weight: 650; font-size: 14.5px; color: var(--brand-ink); padding: 6px 0; }
 @media (prefers-reduced-motion: reduce) { .app *, .app *::after { animation: none !important; transition-duration: 1ms !important; } }
 
 /* ---- standalone phone build: the app is the whole screen ---- */
@@ -380,13 +394,13 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
   const I = (k) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[k]}</svg>`;
   const SBAR = '<div class="island" aria-hidden="true"></div><div class="sbar" aria-hidden="true"><span>9:41</span><span><svg viewBox="0 0 27 12"><rect x=".5" y=".5" width="22" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="17" height="8" rx="2"/><rect x="24" y="4" width="2" height="4" rx="1" opacity=".4"/></svg></span></div>';
   const VENUES = {
-    sever: { name: "ТЦ «Северный»", primary: "#1f4e8c", accent: "#5d86c4", cover: "img/cover.webp", hours: "до 22:00", pre: "SEV", place: "1 этаж, у информационной стойки", tel: "+374 10 000 000", addr: "Ереван, Северный проспект (демо)",
+    sever: { name: "ТЦ «Северный»", primary: "#1f4e8c", accent: "#5d86c4", cover: "img/cover.webp", hours: "до 22:00", pre: "SEV", place: "1 этаж, у информационной стойки", tel: "+374 10 000 000", addr: "Ереван, Северный проспект (демо)", sched: { week: Array(7).fill("10:00–22:00"), holidays: [["31 декабря", "10:00–18:00"], ["1 января", "закрыто"], ["2 января", "12:00–20:00"]] },
       logo: '<svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="14" fill="#1f4e8c"/><path d="M15 6l4.5 13L15 16l-4.5 3z" fill="#fff"/></svg>' },
-    plaza: { name: "Отель «Демо Плаза»", primary: "#7b1e3a", accent: "#c9a227", cover: null, hours: "круглосуточно", pre: "DPZ", place: "стойка регистрации, лобби", tel: "+374 10 000 000", addr: "Ереван, центр (демо)",
+    plaza: { name: "Отель «Демо Плаза»", primary: "#7b1e3a", accent: "#c9a227", cover: null, hours: "круглосуточно", pre: "DPZ", place: "стойка регистрации, лобби", tel: "+374 10 000 000", addr: "Ереван, центр (демо)", sched: { week: Array(7).fill("круглосуточно"), holidays: [], note: "Стойка регистрации работает без перерывов." },
       logo: '<svg viewBox="0 0 136 30"><text x="0" y="21" font-family="Georgia, serif" font-size="16" letter-spacing="2" fill="#7b1e3a">DEMO</text><text x="62" y="21" font-family="Georgia, serif" font-size="16" letter-spacing="2" fill="#c9a227">PLAZA</text></svg>' },
-    puls: { name: "Фитнес-клуб «Пульс»", primary: "#a3e635", accent: "#1c2a05", cover: null, hours: "до 23:00", pre: "PLS", place: "ресепшен, 1 этаж", tel: "+374 10 000 000", addr: "Ереван, Арабкир (демо)",
+    puls: { name: "Фитнес-клуб «Пульс»", primary: "#a3e635", accent: "#1c2a05", cover: null, hours: "до 23:00", pre: "PLS", place: "ресепшен, 1 этаж", tel: "+374 10 000 000", addr: "Ереван, Арабкир (демо)", sched: { week: ["07:00–23:00", "07:00–23:00", "07:00–23:00", "07:00–23:00", "07:00–23:00", "09:00–21:00", "09:00–21:00"], holidays: [["1 января", "закрыто"]] },
       logo: '<svg viewBox="0 0 30 30"><rect width="30" height="30" rx="8" fill="#1c2a05"/><path d="M4 16h5l3-7 4 13 3-6h7" fill="none" stroke="#a3e635" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' },
-    fest: { name: "Фестиваль «Летние вечера»", primary: "#d6246e", accent: "#ff8a00", cover: null, hours: "до 02:00", pre: "LVR", place: "шатёр информации у главной сцены", tel: "+374 10 000 000", addr: "Ереван, Лебединое озеро (демо)",
+    fest: { name: "Фестиваль «Летние вечера»", primary: "#d6246e", accent: "#ff8a00", cover: null, hours: "до 02:00", pre: "LVR", place: "шатёр информации у главной сцены", tel: "+374 10 000 000", addr: "Ереван, Лебединое озеро (демо)", sched: { event: [["19 декабря, пятница", "16:00–02:00"], ["20 декабря, суббота", "14:00–02:00"], ["21 декабря, воскресенье", "14:00–00:00"]], after: "С 22 декабря вещи хранятся в офисе организатора: пн–пт 11:00–19:00, до 19 февраля.", week: ["11:00–19:00", "11:00–19:00", "11:00–19:00", "11:00–19:00", "11:00–19:00", "закрыто", "закрыто"], holidays: [] },
       logo: '<svg viewBox="0 0 30 30"><defs><linearGradient id="fg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a00"/><stop offset="1" stop-color="#d6246e"/></linearGradient></defs><circle cx="15" cy="15" r="14" fill="url(#fg)"/><circle cx="15" cy="17" r="5.5" fill="#fff"/><path d="M15 5v3M7 9l2 2M23 9l-2 2" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>' }
   };
   const CATS = [["electronics", "Электроника"], ["keys", "Ключи"], ["bags", "Сумки"], ["documents", "Документы"], ["clothing", "Одежда"], ["accessories", "Аксессуары"]];
@@ -424,7 +438,7 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
     ["s_done", "Выдана лично", "Итог"], ["s_rej", "Отклонена", "Итог"]
   ];
   const NOTES = {
-    search: ["Страница площадки", ["Одним экраном: поиск, категории, дата и фото сразу.", "Нажмите на любую вещь — откроется карточка."], "Сервер: всё уже есть, меняется вид."],
+    search: ["Страница площадки", ["«Бюро открыто до…» в шапке нажимается — открывается полный график.", "Одним экраном: поиск, категории, дата и фото сразу.", "Нажмите на любую вещь — откроется карточка."], "Сервер: всё уже есть, меняется вид."],
     item: ["Карточка вещи", ["Панель ведётся пальцем за фото или полоску сверху; смахнуть вниз — закрыть, бросок тоже закрывает.", "Фото крупно, бирка с номером (lost.am), когда и где нашли.", "Главное действие — «Это моя вещь» в цвете площадки.", "Ниже — короткое обещание защиты от lost.am."], "Сервер: всё уже есть."],
     form: ["Заявка одной страницей", ["Длинный ответ — во весь экран по кнопке ⤢ (или само на телефоне, режим слева): фон затемнён, сверху «Отмена» и «Готово», смахнуть вниз — сохранить и закрыть.", "Без шагов: три группы полей на одной странице, кнопка всегда внизу.", "Вещь сверху, чтобы не ошибиться.", "Вопросы зависят от категории (у телефона — марка и приметы).", "Правила свёрнуты, согласие — галочкой у кнопки.", "Слева можно заполнить пример одним нажатием."], "Сервер: те же поля, что сейчас; меняется вид и порядок."],
     formerr: ["Ошибки в заявке", ["Сводка сверху со ссылками на поля, ошибка под каждым полем, введённое не теряется."], "Сервер: проверки уже есть (ответ 422)."],
@@ -436,7 +450,7 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
     delivery: ["Запрос доставки", ["Страна и город — свой список снизу экрана, с поиском страны; выглядит одинаково на любом телефоне.", "Страна → цена только для неё, с весом (ваше решение 10).", "По Армении — Ереван или другой город.", "Условия свёрнуты, согласие галочкой."], "Сервер: всё есть."],
     s_wait: ["Ждём цену", ["Бюро взвесит посылку и пришлёт цену письмом с кнопкой «Оплатить»."], "Сервер: всё есть."],
     s_price: ["Цена готова", ["Сумма крупно, из чего состоит, до какого числа действует.", "Оплатить самому или отправить ссылку другому человеку."], "Сервер: всё есть."],
-    pickup: ["Забрать в бюро", ["Куда идти, часы сегодня, телефон бюро — всё на одном экране.", "Что взять: любой документ с фото.", "В бюро: назвать номер вещи, показать документ, сотрудник сверит приметы.", "Внизу «Как пройти» (откроет карту), рядом — переход на доставку, если прийти не получится."], "Сервер: адрес, контакты, часы и срок хранения уже есть у площадки."],
+    pickup: ["Забрать в бюро", ["Куда идти, часы сегодня, телефон бюро — всё на одном экране. «Весь график» — неделя, сегодня выделено, праздничные дни; у мероприятия — дни фестиваля и где вещи после него.", "Что взять: любой документ с фото.", "В бюро: назвать номер вещи, показать документ, сотрудник сверит приметы.", "Внизу «Как пройти» (откроет карту), рядом — переход на доставку, если прийти не получится."], "Сервер: адрес, контакты, часы и срок хранения уже есть у площадки."],
     paid: ["Оплачено", ["Галочка, сумма и из чего она состоит, время, отметка демо.", "«Что дальше» — три шага до получения.", "Кнопка «К моей заявке» закреплена внизу."], "Сервер: всё есть."],
     pay: ["Оплата", ["Демо-экран до подключения банка: явная метка «деньги не списываются»."], "Сервер: демо-оплата есть; банк — после юрлица."],
     s_sent: ["Отправлено", ["Перевозчик и трек-номер, который можно выделить и скопировать."], "Сервер: всё есть."],
@@ -469,7 +483,7 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
     const list = ITEMS.filter((i) => !st.cat || i.c === st.cat);
     const grp = (name, f) => { const g = list.filter((i) => f(i.d)); return g.length ? `<h2 class="day">${name}<small>${g.length}</small></h2><div class="grid">${g.map((it) => `<button class="it tap" data-item="${it.n}"><div class="ph">${pic(it)}<span class="tag">${v.pre}-${it.n}</span></div><h3>${esc(it.t)}</h3><p>${esc(it.p)}</p></button>`).join("")}</div>` : ""; };
     return `<header class="hdr" style="--on-hdr:${onHdr};color:${onHdr}">${tint}<div class="top"><span class="lmark"><span class="gem"></span>lost.am</span><button class="lang tap">Русский</button></div>
-      <div class="venue"><span class="vlogo">${v.logo}</span><div><p class="vname">${v.name}</p><p class="vopen"><i></i>Бюро открыто ${v.hours}</p></div></div><h1>Потеряли что-то у нас?</h1></header>
+      <div class="venue"><span class="vlogo">${v.logo}</span><div><p class="vname">${v.name}</p><button class="vopen tap" data-a="hours" aria-haspopup="dialog"><i></i>Бюро открыто ${v.hours}${I("down")}</button></div></div><h1>Потеряли что-то у нас?</h1></header>
       <div class="pad sdock"><div class="search">${I("s")}<label class="sr" for="gq">Что вы потеряли</label><input id="gq" type="search" placeholder="Например, ключи или наушники"></div>
       <div class="chips">${CATS.map(([k, l]) => `<button class="chip tap" data-cat="${k}" aria-pressed="${st.cat === k}">${I(k)}${l}</button>`).join("")}</div></div>
       <div class="pad" style="padding-bottom:40px">${grp("Сегодня", (d) => d === 0)}${grp("Вчера", (d) => d === 1)}${grp("На этой неделе", (d) => d >= 2)}</div>`;
@@ -598,8 +612,8 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
     return `${bar("s_ok", "Забрать в бюро")}<div class="body">
       <div><h1 class="h1">Заберите вещь в бюро</h1><p class="sub">Вещь отложена для вас и ждёт в бюро до 22 февраля.</p></div>${mini()}
       <div class="where"><h3>Куда идти</h3>
-        <div class="ct"><span class="ci">${I("desk")}</span><span><b style="font-size:16px">${esc(v.place)}</b><small>${esc(v.name)}, ${esc(v.addr)}</small></span></div>
-        <div class="ct"><span class="ci">${I("clock")}</span><span><b style="font-size:16px"><span class="open">Открыто</span>, сегодня ${v.hours}</b><small>Бюро находок</small></span></div>
+        <div class="ct"><span class="ci">${I("desk")}</span><span><b style="font-size:16px">${esc(v.place.charAt(0).toUpperCase() + v.place.slice(1))}</b><small>${esc(v.name)}, ${esc(v.addr)}</small></span></div>
+        <div class="ct"><span class="ci">${I("clock")}</span><span><b style="font-size:16px"><span class="open">Открыто</span>, сегодня ${v.hours}</b><button class="hrs-link tap" data-a="hours" aria-haspopup="dialog">Весь график${I("fwd")}</button></span></div>
         <div class="ct"><span class="ci">${I("phone")}</span><span><b>${v.tel}</b><small>Если не найдёте бюро — позвоните</small></span></div>
       </div>
       <div class="fs"><p class="flabel">Что взять с собой</p><div class="bring"><span>${I("id")}Паспорт</span><span>${I("id")}ID-карта</span><span>${I("id")}Водительское удостоверение</span></div><p class="sub" style="margin-top:0">Подойдёт любой документ с фото на ваше имя.</p></div>
@@ -740,6 +754,7 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
     if (a === "pickup") { b.querySelector("small").textContent = "Покажите в бюро номер вещи " + V().pre + "-" + st.item + " и документ с фото."; return; }
     if (a === "share") { b.textContent = "Ссылка для оплаты скопирована"; return; }
     if (a === "paynow") { b.classList.add("loading"); b.innerHTML = '<span class="spin"></span>Оплачиваем'; setTimeout(() => show("paid"), 800); return; }
+    if (a === "hours") { openSchedule(b); return; }
     if (a === "route") { b.innerHTML = `${I("pin")}Откроется карта: ${esc(V().addr)}`; return; }
     if (a === "call") { b.innerHTML = `${I("phone")}${V().tel}`; return; }
     if (a === "withdraw") { b.textContent = "Чтобы отозвать, подтвердите на следующем шаге"; return; }
@@ -785,6 +800,22 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
     layer.classList.remove("on");
     if (document.activeElement && layer.contains(document.activeElement)) document.activeElement.blur();
     if (lastTrigger) { lastTrigger.setAttribute("aria-expanded", "false"); suppressFocus = true; lastTrigger.focus({ preventScroll: true }); setTimeout(() => (suppressFocus = false), 60); }
+  }
+
+  /* full schedule of the bureau: week with today, holidays; event days and where things go after */
+  const WEEKDAYS = ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье"];
+  const TODAY_IDX = 2;
+  function openSchedule(trigger) {
+    const v = V(), sc = v.sched;
+    lastTrigger = trigger;
+    const rows = (list, todayIdx) => list.map(([d, h], i) => `<div class="hrs-row${i === todayIdx ? " today" : ""}${h === "закрыто" ? " closed" : ""}"><span>${d}${i === todayIdx ? "<small>сегодня</small>" : ""}</span><span>${h}</span></div>`).join("");
+    const week = rows(WEEKDAYS.map((d, i) => [d, sc.week[i]]), sc.event ? -1 : TODAY_IDX);
+    const body = sc.event
+      ? `<p class="hrs-h">Во время фестиваля</p><div class="hrs">${rows(sc.event, -1)}</div><p class="hrs-note">Шатёр информации у главной сцены.</p><p class="hrs-h">После фестиваля</p><p class="hrs-note" style="margin-top:0">${sc.after}</p><div class="hrs" style="margin-top:6px">${week}</div>`
+      : `<p class="hrs-now"><i></i>Сейчас открыто, сегодня ${v.hours}</p><div class="hrs">${week}</div>${sc.holidays.length ? `<p class="hrs-h">Праздничные дни</p><div class="hrs">${rows(sc.holidays, -1)}</div>` : ""}${sc.note ? `<p class="hrs-note">${sc.note}</p>` : ""}`;
+    layer.innerHTML = `<div class="dim" data-pk="close"></div><div class="pk" role="dialog" aria-modal="true" aria-labelledby="hrs-t"><div class="grab"></div><div class="pk-h"><h3 id="hrs-t">Часы работы бюро</h3><button class="x tap" data-pk="close" aria-label="Закрыть">${I("x")}</button></div><div class="pk-l" style="display:block">${`<p class="hrs-note" style="margin:0 18px 10px">${esc(v.place.charAt(0).toUpperCase() + v.place.slice(1))}, ${esc(v.name)}</p>`}${body}<p class="hrs-note">Время ереванское. Перед визитом в праздничные дни лучше позвонить: ${v.tel}.</p></div></div>`;
+    mountLayerSheet(".pk", ".grab, .pk-h", {});
+    requestAnimationFrame(() => layer.querySelector(".x")?.focus({ preventScroll: true }));
   }
   /* full-screen editor for long answers */
   function openEditor(id) {
