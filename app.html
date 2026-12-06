@@ -882,7 +882,7 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
   }
   function sent() {
     const again = st.resent, mail = esc(maskMail(who().email));
-    return `${bar(again ? (st.resentList ? "mylink" : st.resendBack) : "form", again ? "Письмо не пришло" : "Заявка отправлена")}<div class="center" style="padding-top:8px">
+    return `${bar(again ? (st.resentList ? st.mylinkBack : st.resendBack) : st.formBack || "item", again ? "Письмо не пришло" : "Заявка отправлена")}<div class="center" style="padding-top:8px">
       <div class="env"><svg viewBox="0 0 24 24">${P.mail}</svg></div>
       <div><h1 class="h1">Проверьте почту</h1><p class="sub">${!again && st.fixed ? `Ссылка отправлена на <span class="mail">${esc(who().email)}</span>. Старая ссылка больше не работает.` : again && st.resentList ? `Если на почту <span class="mail">${esc(st.misc.myemail || "")}</span> есть заявки на этой площадке, мы отправили письмо со ссылками на них. Прошлые ссылки больше не работают.` : again ? `Мы отправили новую ссылку на <span class="mail">${mail}</span>. Прошлая ссылка перестала работать.` : `Мы отправили ссылку на <span class="mail">${esc(who().email)}</span>`}</p>${again ? "" : `<button class="hrs-link tap" data-go="fixmail">Изменить почту${I("fwd")}</button>`}</div>
       <ol class="steps">${again && st.resentList ? `<li><span>1</span><span>Откройте письмо «Ссылки на ваши заявки» от бюро находок.</span></li><li><span>2</span><span>Нажмите на нужную заявку.</span></li>` : `<li><span>1</span><span>Откройте письмо «Подтвердите заявку» от бюро находок.</span></li><li><span>2</span><span>Нажмите «Открыть заявку» — только после этого бюро её увидит.</span></li>`}<li><span>3</span><span>${again && st.resentList ? "Неподтверждённую заявку откройте в течение 72 часов, иначе она удалится." : "Откройте ссылку в течение 72 часов, иначе заявка удалится. Потом ссылка работает 30 дней."}</span></li></ol>
@@ -997,7 +997,7 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
   }
   function paid() {
     const it = IT(), v = V();
-    return `${bar("s_price", "Оплата доставки")}<div class="body">
+    return `${bar("search", "Оплата доставки")}<div class="body">
       <div class="done-head"><div class="ok-ic">${I("check")}</div><h1 class="h1">Оплачено</h1><p class="sub" style="margin-top:0">Доставка вещи ${v.pre}-${it.n} оплачена. Чек отправлен на почту.</p></div>
       <div class="kv"><div>${I("card")}<span>2 500 драм<small>Курьер по Еревану 1 500 + сбор lost.am 1 000</small></span></div><div>${I("clock")}<span>Сегодня, 14:32<small>Время оплаты</small></span></div><div>${I("alert")}<span>Демо-оплата<small>Деньги не списывались</small></span></div></div>
       <div class="fs"><p class="flabel">Что дальше</p><ol class="steps"><li><span>1</span><span>Бюро упакует и отправит вещь — обычно в течение дня.</span></li><li><span>2</span><span>Мы пришлём номер отслеживания на почту.</span></li><li><span>3</span><span>Курьер позвонит перед доставкой.</span></li></ol></div>
@@ -1013,19 +1013,41 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
      Back closes the panel and the page stays. The item card's step carries the item's own address (choice б; here
      #itempage-…, on the site /i/SEV-…), so a reload or a tab the phone restored shows the same item. A panel closed
      any other way takes its step back off; going on to another screen leaves it, so Back from there reopens the card. */
-  const H = { pop: false, boot: false };
+  const H = { pop: false, boot: false, replace: false, after: null };
+  // one screen in several states is one step: the form with its errors or limit, the payment and its retry
+  const FAM = { formerr: "form", formlimit: "form", pay_fail: "pay" };
+  const famKey = (k) => (k ? FAM[k] || k : "");
+  const stepKey = (h) => (!h ? "" : h.p === "item" ? "item" : h.p ? "" : h.s);
   const hset = (replace, state, url) => { const f = replace ? "replaceState" : "pushState"; try { history[f](state, "", url); } catch (err) { try { history[f](state, ""); } catch (e2) { /* history unavailable in this frame */ } } };
   const itemUrl = () => `#itempage-${st.item}-${st.venue}`;
   const plainUrl = () => (location.hash ? location.pathname + location.search : undefined);
   function histStep(name) {
     if (H.pop) return;
-    // the same screen drawn again (another venue, a re-render) replaces its step instead of adding one
+    // the same screen drawn again (another venue, a category, the form with its errors) replaces its step;
+    // every step remembers the one before it (from), so the arrow back can be the system Back
     const h = history.state, card = name === "item";
-    const same = !!h && h.s === (card ? "search" : name) && (h.p || null) === (card ? "item" : null) && h.i === st.item;
-    if (card) hset(H.boot || same, { s: "search", p: "item", i: st.item }, itemUrl());
-    else hset(H.boot || same, { s: name, i: st.item }, name === "itempage" ? itemUrl() : plainUrl());
+    const same = !!h && !(h.p && h.p !== "item") && famKey(stepKey(h)) === famKey(card ? "item" : name) && h.i === st.item;
+    const replace = H.boot || H.replace || same, from = replace ? (h && h.from) || "" : stepKey(h);
+    if (card) hset(replace, { s: "search", p: "item", i: st.item, from }, itemUrl());
+    else hset(replace, { s: name, p: null, i: st.item, from }, name === "itempage" ? itemUrl() : plainUrl());
   }
-  function panelStep() { if (!H.pop) hset(false, { ...(history.state || { s: st.screen }), p: "layer" }); }
+  function panelStep() { if (!H.pop) hset(false, { ...(history.state || { s: st.screen }), p: "layer", from: stepKey(history.state) }); }
+  /* a done action (claim sent, paid, delivery asked, withdrawn, link sent): its form, and a panel over it, leave the
+     history and the result takes their place — on the site the claim page is one address whose status changes, and
+     a form sent through HTMX replaces its address. So Back never returns to a form already sent. parents: the screens
+     whose step the result replaces too (the claim page under the payment or delivery form). */
+  const STATUS = ["s_sub", "s_rev", "s_ok", "s_reopen", "pickup", "s_wait", "s_price", "s_expired", "s_dcancel"];
+  function finish(name, parents) {
+    const h = history.state;
+    const n = h && h.p === "layer" ? 1 : h && parents.includes(famKey(h.from)) ? 1 : 0;
+    const run = () => { H.replace = true; try { show(name); } finally { H.replace = false; } };
+    if (!n) { run(); return; }
+    H.after = run; history.go(-n);
+    setTimeout(() => { if (H.after === run) { H.after = null; run(); } }, 700);
+  }
+  // the arrow back leads where it always did; when that is the step just before, it is the system Back itself,
+  // so the arrow and Back never bounce between two screens
+  function goBack(target) { if (famKey(history.state && history.state.from) === famKey(target)) history.back(); else show(target, "back"); }
   function panelClosed(kind) { if (!H.pop && history.state && history.state.p === kind) history.back(); }
   function show(name, dir) {
     if (st.closed && (name === "form" || name === "formerr")) name = "closed";
@@ -1145,6 +1167,8 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
     if (b.dataset.ipage) { st.item = b.dataset.ipage; show("itempage"); return; }
     if (b.dataset.cat) { st.cat = st.cat === b.dataset.cat ? null : b.dataset.cat; show("search"); return; }
     if (b.dataset.zone) { st.zone = b.dataset.zone; updateDelivery(); return; }
+    if (go && b.classList.contains("back")) { goBack(go); return; }
+    if (go === "s_wait" && st.screen === "delivery") { finish("s_wait", STATUS); return; }
     if (go === "form" && (st.screen === "item" || st.screen === "itempage")) st.formBack = st.screen;
     if (go === "rules") st.rulesBack = st.screen === "item" ? "search" : st.screen;
     if (go === "fixmail") st.fixBack = st.screen;
@@ -1163,11 +1187,11 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
       if (miss.length || !f.ack) { show("formerr"); return; }
       b.classList.add("loading"); b.innerHTML = '<span class="spin"></span>Отправляем';
       st.claim = { name: f.name, email: f.email, item: st.item, venue: st.venue }; delete st.drafts[dkey()]; saveDrafts();
-      setTimeout(() => show("sent"), 700); return;
+      setTimeout(() => finish("sent", []), 700); return;
     }
     if (a === "pickup") { b.querySelector("small").textContent = "Покажите в бюро номер вещи " + V().pre + "-" + st.item + " и документ с фото."; return; }
     if (a === "share") { b.textContent = "Ссылка для оплаты скопирована"; return; }
-    if (a === "paynow") { b.classList.add("loading"); b.innerHTML = '<span class="spin"></span>Оплачиваем'; setTimeout(() => show("paid"), 800); return; }
+    if (a === "paynow") { b.classList.add("loading"); b.innerHTML = '<span class="spin"></span>Оплачиваем'; setTimeout(() => finish("paid", ["s_price", "s_expired"]), 800); return; }
     if (a === "hours") { openSchedule(b); return; }
     if (a === "lang") { openLang(b); return; }
     if (a === "route") { b.innerHTML = `${I("pin")}Откроется карта: ${esc(V().addr)}`; return; }
@@ -1177,17 +1201,17 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
       const input = app.querySelector("#f-myemail"), val = (input?.value || "").trim(), fl = input?.closest(".fld");
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(val)) { fl?.classList.add("bad"); input?.setAttribute("aria-invalid", "true"); input?.setAttribute("aria-describedby", "e-myemail"); input?.focus(); return; }
       st.misc.myemail = val; st.resentList = true; st.resentTap = false;
-      b.classList.add("loading"); b.innerHTML = '<span class="spin"></span>Отправляем'; setTimeout(() => show("resent"), 700); return;
+      b.classList.add("loading"); b.innerHTML = '<span class="spin"></span>Отправляем'; setTimeout(() => finish("resent", []), 700); return;
     }
-    if (a === "resendtap") { st.resentList = false; st.resentTap = true; b.classList.add("loading"); b.innerHTML = '<span class="spin"></span>Отправляем'; setTimeout(() => show("resent"), 700); return; }
+    if (a === "resendtap") { st.resentList = false; st.resentTap = true; b.classList.add("loading"); b.innerHTML = '<span class="spin"></span>Отправляем'; setTimeout(() => finish("resent", []), 700); return; }
     if (a === "fixgo") {
       const input = app.querySelector("#f-fixmail"), val = (input?.value || "").trim(), fl = input?.closest(".fld");
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(val)) { fl?.classList.add("bad"); input?.setAttribute("aria-invalid", "true"); input?.setAttribute("aria-describedby", "e-fixmail h-fixmail"); input?.focus(); return; }
       st.claim = { ...who(), venue: st.venue, email: val }; st.misc.fixmail = ""; st.fixed = true;
-      b.classList.add("loading"); b.innerHTML = '<span class="spin"></span>Отправляем'; setTimeout(() => show("sent"), 700); return;
+      b.classList.add("loading"); b.innerHTML = '<span class="spin"></span>Отправляем'; setTimeout(() => finish("sent", ["sent"]), 700); return;
     }
     if (a === "cleardraft") { delete st.drafts[dkey()]; saveDrafts(); st.restored = false; show(st.screen === "formerr" ? "form" : st.screen); setTimeout(() => app.querySelector("#f-name")?.focus({ preventScroll: true }), 60); return; }
-    if (a === "retry") { show(st.limitBack); return; }
+    if (a === "retry") { goBack(st.limitBack); return; }
   });
 
   /* custom picker */
@@ -1347,7 +1371,7 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
     if (b.dataset.lang) { const k = b.dataset.lang; closeLayer(); if (k !== "ru") toast(`На сайте эта же страница откроется ${k === "hy" ? "на армянском" : "на английском"}. В прототипе тексты только на русском.`); return; }
     if (b.dataset.pk === "close") { closeLayer(); return; }
     if (b.dataset.sh) { shareAction(b.dataset.sh, b); return; }
-    if (b.dataset.wd) { b.classList.add("loading"); b.innerHTML = '<span class="spin"></span>Отзываем'; setTimeout(() => { closeLayer(); show("s_wd"); }, 600); return; }
+    if (b.dataset.wd) { b.classList.add("loading"); b.innerHTML = '<span class="spin"></span>Отзываем'; setTimeout(() => finish("s_wd", []), 600); return; }
     if (b.dataset.vw) { viewerStep(Number(b.dataset.vw)); return; }
     if (b.dataset.ed) { closeEditor(b.dataset.ed === "done"); return; }
     if (b.dataset.opt) {
@@ -1422,6 +1446,7 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
   document.getElementById("fsmode").addEventListener("click", (e) => { const b = e.target.closest("[data-fs]"); if (!b) return; st.fsMode = b.dataset.fs; document.querySelectorAll("#fsmode [data-fs]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); });
   const HASH = { status: "s_sub", form: "form", delivery: "delivery", rejected: "s_rej", price: "s_price", search: "search" };
   addEventListener("popstate", (e) => {
+    if (H.after) { const f = H.after; H.after = null; f(); return; }
     const s = e.state; if (!s) return;
     H.pop = true;
     try {
