@@ -174,6 +174,9 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .mini .ph .np span { display: none; }
 .mini h3 { font-size: 15px; font-weight: 600; line-height: 1.25; }
 .mini p { font-size: 13px; color: var(--g-mut); display: flex; align-items: center; gap: 6px; margin-top: 3px; }
+/* on the claim page the item block opens «Ваша вещь» */
+.mini-b { width: 100%; text-align: left; grid-template-columns: 64px minmax(0, 1fr) auto; }
+.mini-b > svg.i { font-size: 18px; color: var(--g-mut); margin-right: 6px; }
 .mini .tg { font: 700 11px var(--font); letter-spacing: 0.04em; color: #fff; background: var(--lm-tag); border-radius: 6px; padding: 2px 6px; }
 .fs { border: 0; margin: 0; padding: 0; display: grid; gap: 14px; min-width: 0; }
 .fs legend { padding: 0; font: 600 17px/1.25 "Geologica", sans-serif; letter-spacing: -0.01em; margin-bottom: 2px; }
@@ -423,6 +426,19 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .qr b { display: block; font-size: 15px; }
 .qr small { display: block; color: var(--g-mut); font-size: 13.5px; line-height: 1.4; margin-top: 2px; }
 /* full-screen photo viewer */
+/* «Ваша вещь»: the claimant's own item — every photo whole (no crop), swipe or arrows; text as on the item page */
+.pk.mine { max-height: calc(100% - 40px); }
+.mine .shp { gap: 16px; }
+.mg { position: relative; aspect-ratio: 4 / 3; border-radius: 18px; overflow: hidden; background: var(--g-fill); color: var(--g-mut); }
+.mg-t { display: flex; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.mg-t::-webkit-scrollbar { display: none; }
+.app .mg-t:focus-visible { outline-offset: -4px; border-radius: 18px; }
+.mg-p { flex: 0 0 100%; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; display: grid; place-items: center; overflow: hidden; }
+.mg-p img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; -webkit-user-drag: none; }
+.mg-nav { position: absolute; top: 50%; width: 44px; height: 44px; margin-top: -22px; border-radius: 50%; background: rgb(10 12 16 / 0.5); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: #fff; display: grid; place-items: center; font-size: 18px; }
+.mg-nav.prev { left: 8px; } .mg-nav.next { right: 8px; }
+.mine .ihead h2 { font: 600 21px/1.2 "Geologica", "Noto Sans Armenian", sans-serif; letter-spacing: -0.02em; }
+.mine .facts { margin: 0; }
 .vw { position: absolute; inset: 0; background: #000; color: #fff; display: flex; flex-direction: column; transform: translate3d(0, 110%, 0); will-change: transform; }
 .vw-top { display: flex; align-items: center; justify-content: space-between; padding: 54px 14px 10px 20px; min-height: 100px; touch-action: none; cursor: grab; }
 .vw-top .x { background: rgb(255 255 255 / 0.16); color: #fff; }
@@ -578,7 +594,7 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
     s_wd: ["Отозвана", ["Итог после отзыва: бюро больше не проверяет заявку, вещь осталась в бюро. Если передумали — заявку можно подать заново со страницы вещи (новая проверка)."], "Сервер: статус «отозвана» есть."],
     wd_panel: ["Отозвать заявку", ["«Отозвать заявку» на странице статуса открывает панель снизу: что произойдёт и две кнопки — «Отозвать заявку» (красная) и «Не отзывать». Панель смахивается вниз.", "Последствия зависят от этапа: до одобрения — бюро перестанет проверять; после одобрения — одобрение отменится и вещь станет доступна другим; если запрошена доставка — она отменится.", "Если доставка уже оплачена, отозвать нельзя: сначала бюро отменяет доставку и возвращает деньги (так работает сервер)."], "Сервер: отзыв с подтверждением есть, правила этапов и запрет при оплаченной доставке — тоже."],
     email: ["Письмо", ["Письмо от бюро площадки через lost.am, одна кнопка.", "Логотип площадки в письме, подпись lost.am внизу."], "Сервер: текст писем уже есть; меняется оформление."],
-    s_sub: ["Моя заявка: подана", ["Шкала этапов (lost.am) и одна фраза «что сейчас происходит».", "Вещь всегда видна сверху."], "Сервер: статусы уже есть."],
+    s_sub: ["Моя заявка: подана", ["Шкала этапов (lost.am) и одна фраза «что сейчас происходит».", "Вещь всегда видна сверху. Нажатие на неё — панель «Ваша вещь»: все фото целиком (листать в стороны или стрелками), описание, когда и где нашли, номер. Работает, пока заявка идёт, и после выдачи — когда вещь уже скрыта из поиска.", "У отклонённой и отозванной заявки сверху только название и номер, без фото и без панели."], "Сервер: статусы уже есть; «Ваша вещь» — фото по пропуску заявки (при одобрении публичные копии фото удаляются), проверка этапа заявки, тесты подделанного запроса (TASKS, замечание (2))."],
     s_reopen: ["Одобрение отменено", ["Кто и когда: гость, чью заявку одобрили, а потом сотрудник вернул её на проверку (ошибка, пришла вторая заявка с подробными приметами, нужно уточнение). Гость мог уже собираться ехать или ждать доставку.", "Шкала откатывается на «Проверка». Главное крупно: вещь пока не отложена для вас — не приезжайте за ней.", "Сообщение сотрудника — почему и что нужно от гостя.", "Если была запрошена доставка (ещё не оплаченная) — «Доставка отменена, ничего не списано». Оплаченную доставку сервер не даёт отменить вместе с одобрением.", "Телефон бюро; отозвать заявку можно, как на проверке."], "Сервер: отмена одобрения есть (одобрена → на проверке, неоплаченная доставка отменяется, вещь снова в поиске; при оплаченной доставке — запрет). Новое (решения владельца): сообщение гостю при отмене обязательно, как при отказе, и заменяет старое сообщение об одобрении; признак «одобрение отменено» для этой страницы; отдельное письмо «Одобрение отменено — не приезжайте за вещью» — на этапе писем. Ответ гостя бюро — записан на потом."],
     s_expired: ["Цена устарела", ["Кто и когда: гость не оплатил доставку за 7 дней, пока держится цена. Оплатить по старой цене нельзя.", "Старая цена зачёркнута; крупно — что будет дальше: бюро пересчитает и пришлёт письмо с новой ценой и кнопкой «Оплатить».", "Если ждать не хочется — «Забрать в бюро вместо доставки»: запрос доставки отменится, платить ничего не нужно."], "Сервер: срок цены 7 дней, запрет оплаты по устаревшей цене и пересчёт сотрудником есть. Новое: сотруднику — заметная пометка «цена устарела, пересчитайте» (экраны сотрудника), чтобы письмо гостю действительно пришло."],
     pay_fail: ["Банк отказал", ["Та же страница оплаты, сверху — «Банк отклонил оплату», что деньги не списаны и почему так бывает; кнопка «Попробовать снова».", "Цена и ссылка на оплату остаются в силе; попыток — до 10 в час на доставку, дальше «Слишком много запросов».", "Причину отказа банк обычно не сообщает — поэтому текст перечисляет частые причины."], "Сервер: неудачный платёж и повтор есть (в демо). С настоящим банком — его коды отказа переводятся в понятные гостю слова."],
@@ -634,7 +650,15 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
   /* the prototype speaks Russian only; on the site the button shows the page's own language */
   const LANGS = [["hy", "Հայերեն", "армянский"], ["ru", "Русский", ""], ["en", "English", "английский"]];
   const langBtn = (cls, style) => `<button class="${cls} lgb tap"${style ? ` style="${style}"` : ""} data-a="lang" aria-haspopup="dialog" aria-expanded="false" aria-label="Язык: русский">${I("globe")}<span>Рус</span></button>`;
-  const mini = () => { const it = IT(); return `<div class="mini"><div class="ph">${pic(it)}</div><div><h3>${esc(it.t)}</h3><p><span class="tg">${V().pre}-${it.n}</span>${esc(it.p)}</p></div></div>`; };
+  /* the item at the top: "open" — the claim page, a tap opens «Ваша вещь»; "bare" — a rejected or withdrawn claim,
+     no photo (the item may be set aside for someone else by now) */
+  const mini = (mode) => {
+    const it = IT(), v = V();
+    const inner = `<div class="ph">${pic(mode === "bare" ? { ...it, img: null } : it)}</div><div><h3>${esc(it.t)}</h3><p><span class="tg">${v.pre}-${it.n}</span>${esc(it.p)}</p></div>`;
+    return mode === "open"
+      ? `<button class="mini mini-b tap" data-a="mine" aria-haspopup="dialog" aria-expanded="false" aria-label="Ваша вещь: ${esc(it.t)}, ${v.pre}-${it.n}. Фото и описание">${inner}${I("fwd")}</button>`
+      : `<div class="mini">${inner}</div>`;
+  };
 
   function search() {
     const v = V(), light = cr(v.primary, "#ffffff") < 3, deep = mix(v.primary, "#000000", 0.45);
@@ -939,7 +963,7 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
       s_rej: `<div class="state bad"><h2>Заявка отклонена</h2><p>Приметы не совпали с вещью.</p></div>${staff("К сожалению, описание не совпало с найденной вещью. Если вы уверены, что вещь ваша, позвоните или подойдите в бюро.")}<div class="contact"><h3>Свяжитесь с бюро</h3><div class="ct"><span class="ci">${I("phone")}</span><span><b>${v.tel}</b><small>Бюро находок ${esc(v.name)}, ${v.hours}</small></span></div><div class="ct"><span class="ci">${I("desk")}</span><span>${esc(v.place)}<small>Назовите номер вещи ${v.pre}-${it.n}</small></span></div><button class="cta tap" data-a="call">${I("phone")}Позвонить в бюро</button><div class="ct ct-lm"><span class="gem"></span><span><b>Бюро не отвечает?</b><small>Поддержка lost.am: help@lostam.example</small></span></div></div>`
     };
     const tail = ["s_done", "s_rej", "s_sent", "s_wd", "s_delivered"].includes(kind) ? "" : `<button class="more2 tap danger" data-a="withdraw" data-k="${kind}" aria-haspopup="dialog">Отозвать заявку</button>`;
-    return `${bar("search", "Моя заявка")}<div class="body" style="padding-bottom:40px">${mini()}${track}${S[kind]}
+    return `${bar("search", "Моя заявка")}<div class="body" style="padding-bottom:40px">${mini(["s_rej", "s_wd"].includes(kind) ? "bare" : "open")}${track}${S[kind]}
       <div class="trust"><span class="gem"></span><span><b>Ссылка на эту страницу — только ваша.</b> Не пересылайте её. Контакты и ответы видит только бюро.</span></div>${tail}</div>`;
   }
   const AM_CITIES = ["Гюмри", "Ванадзор", "Вагаршапат (Эчмиадзин)", "Абовян", "Капан", "Раздан", "Армавир", "Арташат", "Гавар", "Горис", "Дилиджан", "Иджеван", "Севан", "Ехегнадзор", "Аштарак", "Масис"];
@@ -1191,6 +1215,7 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
     if (a === "allitems") { st.cat = null; show("search", "back"); return; }
     if (a === "sharepanel") { openShare(b); return; }
     if (a === "viewer") { openViewer(Number(b.dataset.i), b); return; }
+    if (a === "mine") { openMine(b); return; }
     if (a === "galdot") { const t = app.querySelector("#gal-t"); t?.scrollTo({ left: Number(b.dataset.i) * t.clientWidth, behavior: REDUCE ? "auto" : "smooth" }); return; }
     if (a === "close") { itemSheet.close(); return; }
     if (a === "submit") {
@@ -1337,6 +1362,25 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
     if (navigator.share) { try { await navigator.share(data); return; } catch (err) { if (err && err.name === "AbortError") return; } }
     flash(b, "send", "Откроется меню «Поделиться»", "На телефоне откроется меню «Поделиться»: WhatsApp, Telegram, Viber");
   }
+  /* «Ваша вещь» on the claim page: what the claimant sees of their item once it has left the search (approved,
+     delivery, handed over) — all photos whole, description, when and where found, number. Photos sit in the panel
+     itself: a full-screen viewer on top would be a panel over a panel. On the site: under the claim's own access. */
+  function openMine(trigger) {
+    const it = IT(), v = V(), ph = PHOTOS(it), many = ph.length > 1;
+    lastTrigger = trigger; trigger.setAttribute("aria-expanded", "true");
+    const gal = it.img
+      ? `<div class="mg-t" id="vw-t" tabindex="0" role="group" aria-label="Фото вещи${many ? `, ${ph.length}, листайте в стороны` : ""}">${ph.map((p, i) => `<div class="mg-p">${photoImg({ ...p }, `${it.t}, фото ${i + 1} из ${ph.length}`)}</div>`).join("")}</div>${many ? `<span class="gal-n" aria-hidden="true"><span><span id="vw-c">1</span> / ${ph.length}</span></span><button class="mg-nav prev tap" data-vw="-1" aria-label="Предыдущее фото">${I("back")}</button><button class="mg-nav next tap" data-vw="1" aria-label="Следующее фото">${I("fwd")}</button>` : ""}`
+      : `<div class="np">${I(it.c)}<span>Фото нет</span></div>`;
+    layer.innerHTML = `<div class="dim" data-pk="close"></div><div class="pk mine" role="dialog" aria-modal="true" aria-labelledby="mi-t"><div class="grab"></div><div class="pk-h"><h3 id="mi-t">Ваша вещь</h3><button class="x tap" data-pk="close" aria-label="Закрыть">${I("x")}</button></div>
+      <div class="pk-l shp"><div class="mg">${gal}</div>
+        <div class="ihead"><span class="cat">${I(it.c)}${CAT_L[it.c]}</span><h2>${esc(it.t)}</h2></div>
+        ${it.desc ? `<p class="desc">${esc(it.desc)}</p>` : ""}
+        <div class="facts"><div>${I("clock")}${foundL(it)}</div><div>${I("pin")}${esc(it.p)}</div><div>${I("tag")}Номер ${v.pre}-${it.n}</div></div></div></div>`;
+    mountLayerSheet(".pk", ".grab, .pk-h", {});
+    const t = layer.querySelector("#vw-t");
+    t?.addEventListener("scroll", () => { const c = layer.querySelector("#vw-c"); if (c) c.textContent = String(Math.round(t.scrollLeft / Math.max(1, t.clientWidth)) + 1); }, { passive: true });
+    requestAnimationFrame(() => layer.querySelector(".x")?.focus({ preventScroll: true }));
+  }
   /* full-screen photo: the whole photo uncropped, swipe sideways between photos, swipe down to close */
   function openViewer(i, trigger) {
     const it = IT(), v = V(), ph = PHOTOS(it), many = ph.length > 1;
@@ -1396,7 +1440,7 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
   });
   layer.addEventListener("keydown", (e) => {
     if (e.key === "Escape") { e.stopPropagation(); if (layer.dataset.for) closeEditor(true); else closeLayer(); return; }
-    if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && layer.querySelector(".vw")) { e.preventDefault(); viewerStep(e.key === "ArrowRight" ? 1 : -1); return; }
+    if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && (layer.querySelector(".vw") || e.target.closest(".mg"))) { e.preventDefault(); viewerStep(e.key === "ArrowRight" ? 1 : -1); return; }
     if ((e.key === "ArrowDown" || e.key === "ArrowUp") && e.target.closest(".pk")) {
       const opts = [...layer.querySelectorAll(".pk-o")]; if (!opts.length) return;
       e.preventDefault(); const i = opts.indexOf(document.activeElement);
