@@ -12,6 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Noto+Sans+Armenian:wght@400;500;600;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <style>
 /* Board: screen list and notes on the left, the live phone on the right. The phone walks the whole guest path.
    Venue colour drives actions; lost.am (Sevan) owns the tag, progress, trust and attribution. */
@@ -56,13 +57,19 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .app [hidden] { display: none !important; }
 .app svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .app :focus-visible { outline: 3px solid var(--brand-ink); outline-offset: 2px; }
+/* fields light up with their own ring and a soft halo in the venue colour (owner's choice, 2026-12-06), on tap too;
+   the outline above stays for buttons and checkboxes, from the keyboard only. Shadow lists keep the same shape
+   at rest and in focus, so the ring fades in instead of jumping. */
+.app :is(input:not([type="checkbox"]), textarea):focus-visible { outline: none; }
 .tap { transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 220ms ease, color 220ms ease, box-shadow 220ms ease; }
 .tap:active { transform: scale(0.97); }
 .scr { position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; background: var(--g-bg); display: flex; flex-direction: column; }
 .scr > * { flex-shrink: 0; }
+/* a field reached from the keyboard is never left under the sticky venue bar or the button dock */
+.scr { scroll-padding: 104px 0 112px; }
 .scr::-webkit-scrollbar { display: none; }
 .scr.in { animation: inR 360ms cubic-bezier(0.23, 1, 0.32, 1) both; }
-.scr.back { animation: inL 360ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+.scr.in-l { animation: inL 360ms cubic-bezier(0.23, 1, 0.32, 1) both; }
 @keyframes inR { from { opacity: 0.4; transform: translateX(40px); } to { opacity: 1; transform: none; } }
 @keyframes inL { from { opacity: 0.4; transform: translateX(-40px); } to { opacity: 1; transform: none; } }
 .sbar { position: absolute; inset: 0 0 auto; height: 50px; z-index: 80; display: flex; align-items: center; justify-content: space-between; padding: 6px 30px 0 34px; font: 600 15px/1 -apple-system, "Inter", sans-serif; color: var(--sbar, #14161a); pointer-events: none; }
@@ -78,7 +85,17 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .bar .vl svg { height: 22px; width: auto; }
 .bar .vn { font-weight: 600; font-size: 14.5px; line-height: 1.2; min-width: 0; }
 .bar .vn small { display: block; font-weight: 400; color: var(--g-mut); font-size: 12.5px; }
-.lmini { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--lm-ink); }
+/* language: globe + current language, top right on every guest page; the panel lists each language in itself */
+.lgb { position: relative; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.lgb svg.i { font-size: 16px; }
+.lgb::after { content: ""; position: absolute; inset: -7px -2px; }
+.bar .lgb { margin-left: auto; height: 34px; border-radius: 999px; padding: 0 12px 0 10px; font-size: 13px; font-weight: 600; color: var(--g-ink); background: var(--g-sur); box-shadow: inset 0 0 0 1px var(--g-line); flex: none; }
+.bar .lgb::after { inset: -5px -2px; }
+.lg-o .lg-n { display: grid; gap: 1px; }
+.lg-o .lg-n small { font-size: 13px; font-weight: 400; color: var(--g-mut); }
+.toast { position: absolute; left: 16px; right: 16px; bottom: 108px; z-index: 90; padding: 12px 16px; border-radius: 16px; background: rgb(20 22 26 / 0.94); color: #fff; font-size: 14px; line-height: 1.4; opacity: 0; transform: translate3d(0, 8px, 0); transition: opacity 0.2s ease, transform 0.2s ease; pointer-events: none; }
+.toast.on { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .toast { transform: none; } }
 .gem { display: inline-block; width: 16px; height: 16px; border-radius: 5px; background: var(--lm-grad); flex: none; }
 
 /* search screen (from the agreed page) */
@@ -97,7 +114,8 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .vopen i { width: 7px; height: 7px; border-radius: 50%; background: #45d98a; box-shadow: 0 0 0 3px rgb(69 217 138 / 0.3); }
 .hdr h1 { margin-top: 14px; font: 600 29px/1.06 "Geologica", "Noto Sans Armenian", sans-serif; letter-spacing: -0.028em; max-width: 16ch; text-wrap: balance; }
 .sdock { margin-top: -30px; position: relative; z-index: 3; }
-.search { display: flex; align-items: center; gap: 10px; height: 58px; border-radius: 19px; background: var(--g-sur); padding: 0 16px; color: var(--g-mut); font-size: 21px; box-shadow: 0 1px 2px rgb(20 22 26 / 0.06), 0 12px 30px rgb(20 22 26 / 0.12); }
+.search { display: flex; align-items: center; gap: 10px; height: 58px; border-radius: 19px; background: var(--g-sur); padding: 0 16px; color: var(--g-mut); font-size: 21px; box-shadow: inset 0 0 0 0 transparent, 0 0 0 0 transparent, 0 1px 2px rgb(20 22 26 / 0.06), 0 12px 30px rgb(20 22 26 / 0.12); transition: box-shadow 180ms ease; }
+.search:focus-within { box-shadow: inset 0 0 0 2px var(--brand-ink), 0 0 0 4px color-mix(in srgb, var(--brand) 30%, transparent), 0 1px 2px rgb(20 22 26 / 0.06), 0 12px 30px rgb(20 22 26 / 0.12); }
 .search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: transparent; color: var(--g-ink); }
 .chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 16px -18px 0; padding: 1px 18px 3px; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent); }
 .chips::-webkit-scrollbar { display: none; }
@@ -161,9 +179,10 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .fld select { appearance: none; -webkit-appearance: none; padding-right: 46px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b636d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; background-size: 20px; cursor: pointer; }
 .fld input, .fld textarea, .fld select { width: 100%; border: 0; outline: none; background: var(--g-sur); border-radius: 15px; padding: 14px 15px; box-shadow: inset 0 0 0 1px var(--g-line); transition: box-shadow 180ms ease; color: var(--g-ink); }
 .fld textarea { min-height: 96px; resize: none; line-height: 1.45; }
-.fld :is(input, textarea, select):focus { box-shadow: inset 0 0 0 2px var(--brand-ink); }
+.fld :is(input, textarea, select):focus { box-shadow: inset 0 0 0 2px var(--brand-ink), 0 0 0 4px color-mix(in srgb, var(--brand) 22%, transparent); }
 .fld .help { font-size: 13px; color: var(--g-mut); line-height: 1.4; }
 .fld.bad :is(input, textarea, select) { box-shadow: inset 0 0 0 2px var(--err); background: var(--err-soft); }
+.fld.bad :is(input, textarea, select):focus { box-shadow: inset 0 0 0 2px var(--err), 0 0 0 4px color-mix(in srgb, var(--err) 20%, transparent); }
 .fld .errm { display: none; font-size: 13.5px; color: var(--err); font-weight: 500; align-items: center; gap: 6px; }
 .fld.bad .errm { display: flex; }
 .summary { display: grid; gap: 6px; background: var(--err-soft); color: var(--err); border-radius: 16px; padding: 14px; font-size: 14px; }
@@ -269,10 +288,10 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .alt > svg.i { color: var(--g-mut); }
 
 /* custom picker (bottom sheet list) */
-.pick { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--g-sur); border-radius: 15px; padding: 14px 15px; box-shadow: inset 0 0 0 1px var(--g-line); text-align: start; font-size: 16px; color: var(--g-ink); }
+.pick { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--g-sur); border-radius: 15px; padding: 14px 15px; box-shadow: inset 0 0 0 1px var(--g-line); text-align: start; font-size: 16px; color: var(--g-ink); transition: box-shadow 180ms ease; }
 .pick .ph-txt { color: var(--g-mut); }
 .pick svg.i { color: var(--g-mut); font-size: 20px; }
-.pick[aria-expanded="true"] { box-shadow: inset 0 0 0 2px var(--brand-ink); }
+.pick:is([aria-expanded="true"], :focus-visible) { outline: none; box-shadow: inset 0 0 0 2px var(--brand-ink), 0 0 0 4px color-mix(in srgb, var(--brand) 22%, transparent); }
 .flabel { font-weight: 600; font-size: 15px; }
 .layer { position: absolute; inset: 0; z-index: 90; pointer-events: none; }
 .layer.on { pointer-events: auto; }
@@ -280,7 +299,8 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .pk { position: absolute; left: 0; right: 0; bottom: 0; max-height: 78%; background: var(--g-sur); border-radius: 28px 28px 0 0; display: flex; flex-direction: column; transform: translate3d(0, 110%, 0); will-change: transform; }
 .pk-h { display: flex; align-items: center; gap: 10px; padding: 10px 16px 10px 20px; }
 .pk-h h3 { flex: 1; font: 600 19px "Geologica", sans-serif; letter-spacing: -0.01em; }
-.pk-s { margin: 0 16px 8px; display: flex; align-items: center; gap: 8px; height: 46px; border-radius: 14px; background: var(--g-fill); padding: 0 14px; color: var(--g-mut); font-size: 18px; }
+.pk-s { margin: 0 16px 8px; display: flex; align-items: center; gap: 8px; height: 46px; border-radius: 14px; background: var(--g-fill); padding: 0 14px; color: var(--g-mut); font-size: 18px; box-shadow: inset 0 0 0 0 transparent, 0 0 0 0 transparent; transition: box-shadow 180ms ease; }
+.pk-s:focus-within { box-shadow: inset 0 0 0 2px var(--brand-ink), 0 0 0 4px color-mix(in srgb, var(--brand) 22%, transparent); }
 .pk-s input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: var(--g-ink); font-size: 16px; }
 .pk-l { overflow-y: auto; overscroll-behavior: contain; padding: 4px 10px 30px; display: grid; gap: 2px; scrollbar-width: none; }
 .pk-l::-webkit-scrollbar { display: none; }
@@ -302,7 +322,8 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .ed-q { font: 600 20px/1.25 "Geologica", "Noto Sans Armenian", sans-serif; letter-spacing: -0.012em; }
 .ed-hint { color: var(--g-mut); font-size: 14px; line-height: 1.4; }
 .ed-ta { flex: 1; min-height: 0; width: 100%; border: 0; outline: none; resize: none; font-size: 18px !important; line-height: 1.55; background: var(--g-bg); border-radius: 18px; padding: 14px 16px; color: var(--g-ink); margin-top: 6px; }
-.ed-ta:focus { box-shadow: inset 0 0 0 2px var(--brand-ink); }
+.ed-ta { transition: box-shadow 180ms ease; }
+.ed-ta:focus { box-shadow: inset 0 0 0 2px var(--brand-ink), 0 0 0 4px color-mix(in srgb, var(--brand) 22%, transparent); }
 .ed-c { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--g-mut); font-variant-numeric: tabular-nums; }
 /* bureau contacts on rejection */
 .contact { background: var(--g-sur); border-radius: 22px; padding: 16px; box-shadow: inset 0 0 0 1px var(--g-line); display: grid; gap: 12px; }
@@ -328,6 +349,90 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .hrs-now { margin: 0 18px 8px; display: flex; align-items: center; gap: 8px; font-size: 14.5px; }
 .hrs-now i { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px rgb(21 127 79 / 0.18); }
 .hrs-link { justify-self: start; display: inline-flex; align-items: center; gap: 6px; font-weight: 650; font-size: 14.5px; color: var(--brand-ink); padding: 6px 0; }
+
+/* item page (opened from a link or QR) */
+.ipage .facts { margin: 0; }
+.gal { position: relative; border-radius: 24px; overflow: hidden; background: var(--g-fill); }
+.gal-t { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.gal-t::-webkit-scrollbar { display: none; }
+.gal-p { flex: 0 0 100%; width: 100%; aspect-ratio: 4 / 3; scroll-snap-align: start; scroll-snap-stop: always; overflow: hidden; position: relative; display: block; cursor: zoom-in; }
+.gal-p img, .vw-p img { display: block; }
+.gal-p img { width: 100%; height: 100%; object-fit: cover; }
+.gal .tag { left: 12px; bottom: 12px; height: 28px; line-height: 28px; font-size: 12.5px; pointer-events: none; }
+.gal-n { position: absolute; top: 12px; right: 12px; height: 30px; min-width: 30px; padding: 0 9px; border-radius: 999px; background: rgb(10 12 16 / 0.5); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: #fff; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: 600 13px/1 var(--font); font-variant-numeric: tabular-nums; pointer-events: none; }
+.gal-n svg.i { font-size: 14px; }
+.gal-d { position: absolute; bottom: 21px; left: 0; right: 0; display: flex; justify-content: center; gap: 6px; pointer-events: none; }
+.gal-d button { pointer-events: auto; position: relative; width: 7px; height: 7px; border-radius: 4px; background: rgb(255 255 255 / 0.6); box-shadow: 0 1px 3px rgb(0 0 0 / 0.3); transition: width 260ms cubic-bezier(0.23, 1, 0.32, 1), background-color 200ms ease; }
+.gal-d button::before { content: ""; position: absolute; inset: -10px -5px; }
+.gal-d button[aria-current="true"] { width: 18px; background: #fff; }
+.ihead { display: grid; gap: 10px; }
+.cat { justify-self: start; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border-radius: 999px; background: var(--g-sur); box-shadow: inset 0 0 0 1px var(--g-line); font-size: 13px; font-weight: 600; color: var(--g-mut); }
+.cat svg.i { font-size: 15px; }
+.desc { font-size: 15.5px; line-height: 1.5; }
+.sdesc { font-size: 15px; line-height: 1.45; color: var(--g-mut); margin-top: 8px; }
+.sfoot { display: grid; justify-items: center; gap: 6px; margin-top: 30px; padding-top: 18px; border-top: 1px solid var(--g-line); }
+.rtext { background: var(--g-sur); border-radius: 22px; padding: 18px; box-shadow: inset 0 0 0 1px var(--g-line); display: grid; gap: 10px; font-size: 15px; line-height: 1.55; }
+.rtext h2 { font: 600 17px/1.25 "Geologica", "Noto Sans Armenian", sans-serif; letter-spacing: -0.01em; }
+.rtext .ver { font-size: 13px; color: var(--g-mut); margin-top: -6px; padding-bottom: 6px; border-bottom: 1px solid var(--g-line); }
+.kv b { font-weight: 600; }
+.kv .gem { margin: 3px 0 0 3px; }
+.kv .hrs-link { padding: 4px 0 0; }
+.sthead { display: grid; gap: 12px; justify-items: start; }
+.sthead .sub { margin-top: 0; }
+.sticon { width: 64px; height: 64px; border-radius: 22px; display: grid; place-items: center; font-size: 30px; background: var(--g-sur); box-shadow: inset 0 0 0 1px var(--g-line); color: var(--g-mut); }
+.gem.big { width: 64px; height: 64px; border-radius: 22px; box-shadow: 0 18px 40px rgb(10 79 92 / 0.28); }
+.cnote { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; align-items: start; background: var(--g-sur); border-radius: 18px; padding: 14px; box-shadow: inset 0 0 0 1px var(--g-line); font-size: 14.5px; line-height: 1.4; }
+.cnote svg.i { font-size: 20px; color: var(--g-mut); margin-top: 1px; }
+.cnote b { display: block; font-weight: 650; }
+.cnote small { display: block; color: var(--g-mut); font-size: 13.5px; margin-top: 2px; }
+.contact .sub { margin: 0; }
+.sheet-mylink { display: flex; margin: 8px auto 0; justify-content: center; }
+.dnote { grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; }
+.dnote svg.i { color: var(--ok); }
+.pill.warn { background: #fff4d6; color: #6b4a00; }
+.price.old .amt { text-decoration: line-through; color: var(--g-mut); font-size: 28px; }
+.cta:disabled { opacity: 0.55; box-shadow: none; cursor: default; }
+.cta.warn { background: var(--err); color: #fff; box-shadow: 0 10px 24px rgb(180 35 24 / 0.22); }
+.wd-l { margin: 0; padding-left: 20px; display: grid; gap: 8px; font-size: 15px; line-height: 1.45; }
+.sim { display: grid; gap: 12px; min-width: 0; }
+.sim-h h2 { font: 600 17px/1.25 "Geologica", "Noto Sans Armenian", sans-serif; letter-spacing: -0.01em; }
+.sim-h p { font-size: 13.5px; color: var(--g-mut); margin-top: 2px; }
+.hs { display: grid; grid-auto-flow: column; grid-auto-columns: 40%; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: 18px; margin: 0 -18px; padding: 2px 18px 4px; scrollbar-width: none; }
+.hs::-webkit-scrollbar { display: none; }
+.hs > * { scroll-snap-align: start; min-width: 0; }
+.hs-all .ph { display: grid; place-items: center; align-content: center; gap: 4px; text-align: center; padding: 12px; background: var(--g-sur); box-shadow: inset 0 0 0 1px var(--g-line); color: var(--g-ink); }
+.hs-all .hs-i { width: 44px; height: 44px; border-radius: 50%; background: var(--brand-soft); color: var(--brand-ink); display: grid; place-items: center; font-size: 20px; margin-bottom: 6px; }
+.hs-all b { font-size: 15px; font-weight: 650; }
+.hs-all small { font-size: 13px; color: var(--g-mut); }
+.ifoot { display: flex; gap: 8px; align-items: center; justify-content: center; font-size: 12.5px; color: var(--g-mut); }
+.idock { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 10px; }
+.sq { height: 56px; border-radius: 18px; background: var(--g-sur); box-shadow: inset 0 0 0 1px var(--g-line); display: grid; place-items: center; font-size: 22px; color: var(--g-ink); }
+/* share panel */
+.shp { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 2px 18px 30px; }
+.lnk { display: flex; align-items: center; gap: 8px; background: var(--g-bg); border-radius: 15px; padding: 6px 6px 6px 14px; }
+.lnk-u { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: all; -webkit-user-select: all; }
+.lnk-b { height: 40px; padding: 0 13px; border-radius: 11px; background: var(--g-sur); box-shadow: inset 0 0 0 1px var(--g-line); font-weight: 650; font-size: 14.5px; display: inline-flex; align-items: center; gap: 6px; color: var(--brand-ink); flex: none; }
+.lnk-b svg.i { font-size: 17px; }
+.qr { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 14px; align-items: center; background: var(--g-bg); border-radius: 18px; padding: 12px; }
+.qr-c { width: 124px; aspect-ratio: 1; background: #fff; border-radius: 12px; padding: 4px; box-shadow: inset 0 0 0 1px var(--g-line); color: var(--g-mut); font-size: 12px; display: grid; place-items: center; text-align: center; }
+.qr-c svg { width: 100%; height: 100%; display: block; }
+.qr b { display: block; font-size: 15px; }
+.qr small { display: block; color: var(--g-mut); font-size: 13.5px; line-height: 1.4; margin-top: 2px; }
+/* full-screen photo viewer */
+.vw { position: absolute; inset: 0; background: #000; color: #fff; display: flex; flex-direction: column; transform: translate3d(0, 110%, 0); will-change: transform; }
+.vw-top { display: flex; align-items: center; justify-content: space-between; padding: 54px 14px 10px 20px; min-height: 100px; touch-action: none; cursor: grab; }
+.vw-top .x { background: rgb(255 255 255 / 0.16); color: #fff; }
+.vw-n { font: 600 14px/1 var(--font); font-variant-numeric: tabular-nums; }
+.vw-t { flex: 1; min-height: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior: contain; touch-action: pan-x; cursor: grab; }
+.vw-t::-webkit-scrollbar { display: none; }
+.vw-p { flex: 0 0 100%; width: 100%; scroll-snap-align: start; scroll-snap-stop: always; display: grid; place-items: center; overflow: hidden; }
+.vw-p img { max-width: 100%; max-height: 100%; object-fit: contain; -webkit-user-drag: none; user-select: none; }
+.vw-cap { padding: 14px 20px 36px; display: grid; gap: 3px; font-size: 14px; color: rgb(255 255 255 / 0.72); touch-action: none; }
+.vw-cap b { color: #fff; font-size: 16px; font-weight: 600; }
+.vw-nav { position: absolute; top: 50%; width: 44px; height: 44px; margin-top: -22px; border-radius: 50%; background: rgb(255 255 255 / 0.16); color: #fff; display: grid; place-items: center; font-size: 20px; }
+.vw-nav.prev { left: 10px; } .vw-nav.next { right: 10px; }
+@media (pointer: coarse) { .vw-nav { display: none; } }
+.app .vw :focus-visible { outline-color: #fff; }
 @media (prefers-reduced-motion: reduce) { .app *, .app *::after { animation: none !important; transition-duration: 1ms !important; } }
 
 /* ---- standalone phone build: the app is the whole screen ---- */
@@ -371,7 +476,7 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
   <div class="m-head"><b>Прототип: путь гостя</b><button class="m-x" id="menuClose" aria-label="Закрыть">✕</button></div>
   <div class="m-body">
     <section class="panel note" id="note"></section>
-    <section class="panel"><h2>Площадка</h2><div class="vsw" id="vsw"></div></section>
+    <section class="panel"><h2>Площадка</h2><div class="vsw" id="vsw"></div><div class="vsw" id="ctl" hidden><button data-closed aria-pressed="false">Приём заявок закрыт</button></div><p id="ctl-n" style="margin:0;color:#5b636d;font-size:14px" hidden>Только у мероприятий: через 60 дней после закрытия бюро.</p></section>
     <section class="panel"><h2>Длинные ответы во весь экран</h2><div class="vsw" id="fsmode"><button data-fs="btn" aria-pressed="true">По кнопке ⤢</button><button data-fs="device" aria-pressed="false">По типу устройства</button></div></section>
     <section class="panel"><h2>Экраны</h2><div class="jump" id="jump"></div></section>
     <p class="m-foot"><a href="index.html">Все прототипы</a></p>
@@ -380,6 +485,7 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
 <script>
 (() => {
   const P = {
+    globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.4 5.2 3.4 8.5s-1.1 6.1-3.4 8.5c-2.3-2.4-3.4-5.2-3.4-8.5s1.1-6.1 3.4-8.5z"/>',
     s: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.4-4.4"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', back: '<path d="M15 5l-7 7 7 7"/>', fwd: '<path d="M9 5l7 7-7 7"/>', down: '<path d="m6 9 6 6 6-6"/>',
     pin: '<path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>', clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
     tag: '<path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1.5 1.5 0 0 1 0 2.1l-6.2 6.2a1.5 1.5 0 0 1-2.1 0z"/><circle cx="8" cy="8" r="1.4"/>',
@@ -389,18 +495,20 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
     electronics: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>', keys: '<circle cx="8" cy="15.5" r="4.5"/><path d="M11.3 12.2 20 3.5M16.5 7l2.5 2.5M14.3 9.2l2 2"/>',
     bags: '<path d="M4 8.5h16l-1.2 11.7a1 1 0 0 1-1 .8H6.2a1 1 0 0 1-1-.8z"/><path d="M8.5 10.5V7a3.5 3.5 0 0 1 7 0v3.5"/>', documents: '<rect x="5" y="2.5" width="14" height="19" rx="2.5"/><circle cx="12" cy="10" r="3"/><path d="M9 16.5h6"/>',
     clothing: '<path d="M8 3 3.5 6.2l2 4L8 9.2V21h8V9.2l2.5 1 2-4L16 3c-.6 1.6-2 2.6-4 2.6S8.6 4.6 8 3z"/>', jewelry: '<path d="M9.2 3.5h5.6l2 3L12 10.5 7.2 6.5z"/><circle cx="12" cy="15.5" r="5"/>',
+    share: '<path d="M12 14.5V3.5M8 7.5l4-4 4 4"/><path d="M8 10.5H6.5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2H16"/>', send: '<path d="M20.5 3.5 10 14M20.5 3.5 14 20.5l-4-6.5-6.5-4z"/>',
+    copy: '<rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 8.5V6a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"/>',
     accessories: '<circle cx="6.5" cy="14.5" r="3.5"/><circle cx="17.5" cy="14.5" r="3.5"/><path d="M10 14.5h4M3 14.5l1.6-6.5M21 14.5l-1.6-6.5"/>', other: '<path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/>'
   };
   const I = (k) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[k]}</svg>`;
   const SBAR = '<div class="island" aria-hidden="true"></div><div class="sbar" aria-hidden="true"><span>9:41</span><span><svg viewBox="0 0 27 12"><rect x=".5" y=".5" width="22" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="17" height="8" rx="2"/><rect x="24" y="4" width="2" height="4" rx="1" opacity=".4"/></svg></span></div>';
   const VENUES = {
-    sever: { name: "ТЦ «Северный»", primary: "#1f4e8c", accent: "#5d86c4", cover: "img/cover.webp", hours: "до 22:00", pre: "SEV", place: "1 этаж, у информационной стойки", tel: "+374 10 000 000", addr: "Ереван, Северный проспект (демо)", sched: { week: Array(7).fill("10:00–22:00"), holidays: [["31 декабря", "10:00–18:00"], ["1 января", "закрыто"], ["2 января", "12:00–20:00"]] },
+    sever: { rules: { ver: 3, date: "12 ноября 2026", days: 90, am: true, intl: true }, sub: "sever", name: "ТЦ «Северный»", primary: "#1f4e8c", accent: "#5d86c4", cover: "img/cover.webp", hours: "до 22:00", pre: "SEV", place: "1 этаж, у информационной стойки", tel: "+374 10 000 000", addr: "Ереван, Северный проспект (демо)", sched: { week: Array(7).fill("10:00–22:00"), holidays: [["31 декабря", "10:00–18:00"], ["1 января", "закрыто"], ["2 января", "12:00–20:00"]] },
       logo: '<svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="14" fill="#1f4e8c"/><path d="M15 6l4.5 13L15 16l-4.5 3z" fill="#fff"/></svg>' },
-    plaza: { name: "Отель «Демо Плаза»", primary: "#7b1e3a", accent: "#c9a227", cover: null, hours: "круглосуточно", pre: "DPZ", place: "стойка регистрации, лобби", tel: "+374 10 000 000", addr: "Ереван, центр (демо)", sched: { week: Array(7).fill("круглосуточно"), holidays: [], note: "Стойка регистрации работает без перерывов." },
+    plaza: { rules: { ver: 1, date: "2 октября 2026", days: 180, am: true, intl: true }, sub: "demoplaza", name: "Отель «Демо Плаза»", primary: "#7b1e3a", accent: "#c9a227", cover: null, hours: "круглосуточно", pre: "DPZ", place: "стойка регистрации, лобби", tel: "+374 10 000 000", addr: "Ереван, центр (демо)", sched: { week: Array(7).fill("круглосуточно"), holidays: [], note: "Стойка регистрации работает без перерывов." },
       logo: '<svg viewBox="0 0 136 30"><text x="0" y="21" font-family="Georgia, serif" font-size="16" letter-spacing="2" fill="#7b1e3a">DEMO</text><text x="62" y="21" font-family="Georgia, serif" font-size="16" letter-spacing="2" fill="#c9a227">PLAZA</text></svg>' },
-    puls: { name: "Фитнес-клуб «Пульс»", primary: "#a3e635", accent: "#1c2a05", cover: null, hours: "до 23:00", pre: "PLS", place: "ресепшен, 1 этаж", tel: "+374 10 000 000", addr: "Ереван, Арабкир (демо)", sched: { week: ["07:00–23:00", "07:00–23:00", "07:00–23:00", "07:00–23:00", "07:00–23:00", "09:00–21:00", "09:00–21:00"], holidays: [["1 января", "закрыто"]] },
+    puls: { rules: { ver: 2, date: "5 ноября 2026", days: 30, am: true, intl: false }, sub: "puls", name: "Фитнес-клуб «Пульс»", primary: "#a3e635", accent: "#1c2a05", cover: null, hours: "до 23:00", pre: "PLS", place: "ресепшен, 1 этаж", tel: "+374 10 000 000", addr: "Ереван, Арабкир (демо)", sched: { week: ["07:00–23:00", "07:00–23:00", "07:00–23:00", "07:00–23:00", "07:00–23:00", "09:00–21:00", "09:00–21:00"], holidays: [["1 января", "закрыто"]] },
       logo: '<svg viewBox="0 0 30 30"><rect width="30" height="30" rx="8" fill="#1c2a05"/><path d="M4 16h5l3-7 4 13 3-6h7" fill="none" stroke="#a3e635" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' },
-    fest: { name: "Фестиваль «Летние вечера»", primary: "#d6246e", accent: "#ff8a00", cover: null, hours: "до 02:00", pre: "LVR", place: "шатёр информации у главной сцены", tel: "+374 10 000 000", addr: "Ереван, Лебединое озеро (демо)", sched: { event: [["19 декабря, пятница", "16:00–02:00"], ["20 декабря, суббота", "14:00–02:00"], ["21 декабря, воскресенье", "14:00–00:00"]], after: "С 22 декабря вещи хранятся в офисе организатора: пн–пт 11:00–19:00, до 19 февраля.", week: ["11:00–19:00", "11:00–19:00", "11:00–19:00", "11:00–19:00", "11:00–19:00", "закрыто", "закрыто"], holidays: [] },
+    fest: { closedOn: "20 апреля", rules: { ver: 1, date: "1 декабря 2026", until: "19 февраля", am: true, intl: true }, sub: "summer-nights", name: "Фестиваль «Летние вечера»", primary: "#d6246e", accent: "#ff8a00", cover: null, hours: "до 02:00", pre: "LVR", place: "шатёр информации у главной сцены", tel: "+374 10 000 000", addr: "Ереван, Лебединое озеро (демо)", sched: { event: [["19 декабря, пятница", "16:00–02:00"], ["20 декабря, суббота", "14:00–02:00"], ["21 декабря, воскресенье", "14:00–00:00"]], after: "С 22 декабря вещи хранятся в офисе организатора: пн–пт 11:00–19:00, до 19 февраля.", week: ["11:00–19:00", "11:00–19:00", "11:00–19:00", "11:00–19:00", "11:00–19:00", "закрыто", "закрыто"], holidays: [] },
       logo: '<svg viewBox="0 0 30 30"><defs><linearGradient id="fg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a00"/><stop offset="1" stop-color="#d6246e"/></linearGradient></defs><circle cx="15" cy="15" r="14" fill="url(#fg)"/><circle cx="15" cy="17" r="5.5" fill="#fff"/><path d="M15 5v3M7 9l2 2M23 9l-2 2" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>' }
   };
   const CATS = [["electronics", "Электроника"], ["keys", "Ключи"], ["bags", "Сумки"], ["documents", "Документы"], ["clothing", "Одежда"], ["accessories", "Аксессуары"]];
@@ -410,12 +518,14 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
     other: [["features", "Какие особенности отличают вашу вещь?"]]
   };
   const ITEMS = [
-    { n: "0447", t: "Беспроводные наушники в белом футляре", c: "electronics", d: 0, p: "Кинотеатр, зал 2", img: "earbuds" },
-    { n: "0446", t: "Джинсовая кепка с надписью", c: "clothing", d: 0, p: "Фуд-корт", img: "cap" },
-    { n: "0444", t: "Плюшевый медведь", c: "other", d: 0, p: "Детская площадка", img: "teddy" },
-    { n: "0442", t: "Смартфон в чёрном чехле", c: "electronics", d: 1, p: "Фуд-корт", img: "phone" },
-    { n: "0440", t: "Чёрный кожаный кошелёк", c: "accessories", d: 1, p: "Супермаркет, касса 3", img: "wallet" },
-    { n: "0436", t: "Ключи с брелоком-сердцем", c: "keys", d: 2, p: "Парковка, уровень −1", img: "keys" }
+    { n: "731064", t: "Беспроводные наушники в белом футляре", c: "electronics", d: 0, p: "Кинотеатр, зал 2", img: "earbuds", desc: "Белый футляр, оба наушника внутри." },
+    { n: "259813", t: "Джинсовая кепка с надписью", c: "clothing", d: 0, p: "Фуд-корт", img: "cap", desc: "Голубая джинсовая кепка, надпись спереди." },
+    { n: "906427", t: "Плюшевый медведь", c: "other", d: 0, p: "Детская площадка", img: "teddy", desc: "Коричневый, около 30 см." },
+    { n: "615390", t: "Накладные наушники с красным кабелем", c: "electronics", d: 1, p: "Кинотеатр, фойе", img: "headphones", desc: "Чёрные с красными вставками, складные." },
+    { n: "482179", t: "Смартфон в чёрном чехле", c: "electronics", d: 1, p: "Фуд-корт", img: "phone", desc: "Чёрный чехол, экран заблокирован. Лежал на столике у окна.", more: [{ src: "phone", zoom: [1.9, "62% 38%"] }] },
+    { n: "348752", t: "Чёрный кожаный кошелёк", c: "accessories", d: 1, p: "Супермаркет, касса 3", img: "wallet", desc: "Кожаный, на молнии." },
+    { n: "873516", t: "Ключи с брелоком-сердцем", c: "keys", d: 2, p: "Парковка, уровень −1", img: "keys", desc: "Связка на металлическом кольце." },
+    { n: "190648", t: "Фотоаппарат в чёрном корпусе", c: "electronics", d: 3, p: "Смотровая площадка, 3 этаж", img: "camera", desc: "Зеркальный, с объективом, без чехла." }
   ];
   const EXAMPLE = { name: "Анна Карапетян", email: "anna@example.am", phone: "", lost: "Вчера около 19:00, сидела на фуд-корте у окна, потом пошла в кино. Заметила пропажу дома.",
     model: "Samsung Galaxy A54, чёрный", features: "Трещина в правом верхнем углу экрана, на обоях горы, в чехле карточка метро", key_details: "Три ключа: два от квартиры, один маленький от почтового ящика", keyring: "Красное сердце из пластика" };
@@ -431,20 +541,45 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
   const dayL = (d) => d === 0 ? "Сегодня" : d === 1 ? "Вчера" : (25 - d) + " ноября";
 
   const SCREENS = [
-    ["search", "Поиск на странице площадки", "Гость"], ["item", "Карточка вещи", "Гость"], ["form", "Заявка «Это моя вещь»", "Гость"], ["formerr", "Заявка с ошибками", "Гость"],
+    ["search", "Поиск на странице площадки", "Гость"], ["item", "Карточка вещи", "Гость"], ["itempage", "Вещь по ссылке или QR", "Гость"], ["rules", "Правила возврата", "Гость"], ["lang", "Выбор языка", "Гость"], ["form", "Заявка «Это моя вещь»", "Гость"], ["formerr", "Заявка с ошибками", "Гость"],
     ["sent", "«Проверьте почту»", "Гость"], ["email", "Письмо со ссылкой", "Почта"],
-    ["s_sub", "Моя заявка: подана", "Статус"], ["s_rev", "На проверке", "Статус"], ["s_ok", "Одобрена: забрать или доставка", "Статус"], ["pickup", "Забрать в бюро", "Статус"],
-    ["delivery", "Запрос доставки", "Доставка"], ["s_wait", "Ждём цену", "Доставка"], ["s_price", "Цена готова", "Доставка"], ["pay", "Оплата (демо)", "Доставка"], ["paid", "Оплачено", "Доставка"], ["s_sent", "Отправлено", "Доставка"],
-    ["s_done", "Выдана лично", "Итог"], ["s_rej", "Отклонена", "Итог"]
+    ["s_sub", "Моя заявка: подана", "Статус"], ["s_rev", "На проверке", "Статус"], ["s_ok", "Одобрена: забрать или доставка", "Статус"], ["s_reopen", "Одобрение отменено", "Статус"], ["pickup", "Забрать в бюро", "Статус"],
+    ["delivery", "Запрос доставки", "Доставка"], ["s_wait", "Ждём цену", "Доставка"], ["s_price", "Цена готова", "Доставка"], ["s_expired", "Цена устарела", "Доставка"], ["pay", "Оплата (демо)", "Доставка"], ["pay_fail", "Банк отказал", "Доставка"], ["paid", "Оплачено", "Доставка"], ["s_sent", "Отправлено", "Доставка"], ["s_dcancel", "Доставку отменили, деньги вернули", "Доставка"], ["s_delivered", "Доставлено", "Доставка"],
+    ["s_done", "Выдана лично", "Итог"], ["s_rej", "Отклонена", "Итог"], ["wd_panel", "Отозвать заявку: подтверждение", "Итог"], ["s_wd", "Отозвана", "Итог"],
+    ["resend", "Письмо не пришло: одной кнопкой", "Почта и ссылка"], ["mylink", "Моя заявка: ссылка по почте", "Почта и ссылка"], ["fixmail", "Изменить почту", "Почта и ссылка"], ["resent", "Новая ссылка отправлена", "Почта и ссылка"], ["link_bad", "Ссылка больше не работает", "Почта и ссылка"], ["limit", "Слишком много запросов", "Почта и ссылка"], ["formlimit", "Заявка: слишком много попыток", "Почта и ссылка"], ["draft_back", "Заявка: черновик восстановлен", "Почта и ссылка"],
+    ["gone", "404 площадки: ссылка на вещь", "Недоступно"], ["gone_submit", "404 площадки: при отправке заявки", "Недоступно"], ["gone_page", "404 площадки: неверный адрес", "Недоступно"], ["closed", "Приём заявок закрыт (фестиваль)", "Недоступно"], ["venue404", "Площадка недоступна (404 lost.am)", "Недоступно"]
   ];
   const NOTES = {
+    lang: ["Выбор языка", ["Кнопка с глобусом и текущим языком — справа вверху на каждой странице гостя: в шапке площадки, в полосе внутренних экранов, на «Странице не найдена» lost.am. Глобус понятен и тому, кто не читает язык страницы.", "Панель снизу: каждый язык написан на нём самом, под ним — на языке страницы; текущий отмечен. Выбор открывает ту же страницу на другом языке.", "Введённое в форме заявки вернёт черновик; в других формах при смене языка оно не сохраняется (решение владельца: язык меняют до того, как начали вводить).", "Слово lost.am ушло из полосы внутренних экранов вниз страницы («Бюро находок работает на lost.am», как на странице площадки), иначе на узком телефоне не помещается название площадки.", "Прототип только на русском: выбор другого языка показывает подсказку."], "Сервер: выбор уже есть (ссылки ?lang=, cookie на год, иначе язык телефона, иначе армянский) — меняется вид: кнопка и панель вместо трёх ссылок, без JavaScript остаются три ссылки."],
     search: ["Страница площадки", ["«Бюро открыто до…» в шапке нажимается — открывается полный график.", "Одним экраном: поиск, категории, дата и фото сразу.", "Нажмите на любую вещь — откроется карточка."], "Сервер: всё уже есть, меняется вид."],
-    item: ["Карточка вещи", ["Панель ведётся пальцем за фото или полоску сверху; смахнуть вниз — закрыть, бросок тоже закрывает.", "Фото крупно, бирка с номером (lost.am), когда и где нашли.", "Главное действие — «Это моя вещь» в цвете площадки.", "Ниже — короткое обещание защиты от lost.am."], "Сервер: всё уже есть."],
-    form: ["Заявка одной страницей", ["Длинный ответ — во весь экран по кнопке ⤢ (или само на телефоне, режим слева): фон затемнён, сверху «Отмена» и «Готово», смахнуть вниз — сохранить и закрыть.", "Без шагов: три группы полей на одной странице, кнопка всегда внизу.", "Вещь сверху, чтобы не ошибиться.", "Вопросы зависят от категории (у телефона — марка и приметы).", "Правила свёрнуты, согласие — галочкой у кнопки.", "Слева можно заполнить пример одним нажатием."], "Сервер: те же поля, что сейчас; меняется вид и порядок."],
+    item: ["Карточка вещи", ["Панель ведётся пальцем за фото или полоску сверху; смахнуть вниз — закрыть, бросок тоже закрывает.", "Фото крупно, бирка с номером (lost.am), когда и где нашли.", "Главное действие — «Это моя вещь» в цвете площадки.", "Ниже — короткое обещание защиты от lost.am.", "Рядом с крестиком — «Поделиться»: та же панель, что на странице вещи.", "Системный «Назад» (свайп с края на iPhone, кнопка или жест Android, кнопка браузера) закрывает карточку, страница остаётся. Так же закрываются все панели: выбор страны и города, часы работы, «Поделиться», фото, «Отозвать заявку?», «Язык», длинный ответ (текст сохраняется).", "Пока карточка открыта, в адресе — адрес вещи (на сайте /i/SEV-…): после перезагрузки или возврата во вкладку откроется страница этой вещи."], "Сервер: страницы уже есть; при переносе — адрес вещи у карточки в истории браузера и закрытие панелей по «Назад» (общий модуль панелей)."],
+    itempage: ["Вещь по ссылке или QR", ["Сюда ведёт ссылка: друг переслал, площадка выложила находку в соцсетях, бюро само отправило человеку (например, нашли паспорт с именем). Человек приходит без поиска, поэтому всё нужное на одной странице.", "Фото крупно и листаются (у смартфона два — в демо второе это увеличенный фрагмент первого). Касание — фото целиком во весь экран, смахнуть вниз — закрыть.", "Что это, когда и где нашли, описание от бюро; как получить вещь в три шага; где бюро, часы и «Весь график».", "Внизу закреплены «Это моя вещь» и «Поделиться»: ссылка, мессенджер, QR — открыть на другом телефоне.", "Ниже — похожие находки лентой, листаются вбок и не занимают высоту: та же категория, найдены за неделю, сначала ближайшие по дате, до 4. В конце ленты — «Смотреть все»: поиск уже с этой категорией. Если похожих нет, ленты нет. Под ней — все находки площадки."], "Сервер: страница уже есть (GET /items/{id}/: все публичные фото, описание, место, номер) — меняется вид. Новое на сервере — запрос похожих (та же площадка, опубликованные, та же категория, неделя, 4 и общее число) и короткая ссылка с номером, если её выберете. «Вещь уже недоступна» — этап 3. В демо ссылка и QR ведут на этот прототип на телефоне."],
+    rules: ["Правила возврата", ["Кто и когда: гость перед заявкой (строка «Правила возврата» над галочкой согласия), со страницы вещи и внизу страницы площадки. Назад — туда, откуда пришёл.", "Сверху «Коротко» — четыре ответа, которые ищут чаще всего: сколько хранят, как забрать и сколько это стоит, как проверяют, есть ли доставка. Берутся из настроек площадки, поэтому у всех площадок выглядят одинаково и не расходятся с часами и доставкой. Срок не указан — строки о сроке нет.", "Ниже — «Дополнительно от бюро»: текст площадки только о том, чего нет в настройках (кто может забрать за владельца, что не хранится, что бывает после срока). Цифры срока, часы, адрес и доставка живут только в настройках — на странице им нечему противоречить. Версия и дата; если правила поменяются, заявка остаётся по версии, с которой гость согласился.", "В конце — телефон бюро для вопросов.", "Текст в демо — пример. На экране сотрудника, где пишут правила, над полем будет показано, что гость уже видит автоматически, с просьбой не повторять, и подсказка, о чём писать. Переключите площадки слева: у «Пульса» нет доставки за границу, у фестиваля срок — дата, а не дни."], "Сервер: страница уже есть (/return-rules/), текст и версии правил — тоже; площадку нельзя запустить без правил, пустой страницы не бывает. Новое: блок «Коротко» из настроек (срок хранения, адрес, часы, доставка по Армении и за границу) и строка «Версия N от даты»."],
+    gone: ["404 площадки: ссылка на вещь", ["Одна страница «здесь ничего нет» внутри работающей площадки. По ссылке на вещь её получают все случаи одинаково: вещь отдана, ждёт выдачи, черновик, в архиве, номер другой площадки, такого номера нет, номер в неверном виде. Отличается только номер, который человек сам вписал в ссылку.", "Так перебором номеров нельзя узнать, какие вещи были: ответ всегда один.", "Текст один для всех и мягкий: «её отдали или отложили по чьей-то заявке…», «если вы подавали заявку — её статус на странице заявки». Владелец одобренной заявки не прочтёт тревожное «её уже отдали», а посторонний ничего не узнает.", "Дальше: позвонить в бюро с номером; «Уже подавали заявку?» — открыть по ссылке из письма или «Получить ссылку на мои заявки»; недавние находки и «Смотреть все»."], "Сервер: сейчас отданная/ожидающая вещь — отдельная страница, остальное — голый 404. Будет одна оформленная страница и код 404 для всех случаев (изменение API_SPEC). Ограничение частоты — до поиска вещи, одинаково для настоящих и несуществующих номеров, щедрое (общие адреса мобильных операторов и Wi-Fi площадки)."],
+    gone_submit: ["404 площадки: при отправке заявки", ["Та же страница, сверху «Заявка не отправлена. Эта вещь недоступна». Строка показывается на любую отправку на недоступный номер — существовал он или нет, поэтому ничего не выдаёт.", "Гость, который заполнял форму, понимает, что произошло: вещь, пока он писал, отдали или сняли."], "Сервер: при отправке уже отвечает одинаково (404) для всех недоступных номеров; добавится оформление и счётчик попыток до поиска вещи."],
+    gone_page: ["404 площадки: неверный адрес", ["Та же страница для любого адреса внутри площадки, которого нет (например, опечатка). Номера нет — его нет в ссылке; заголовок «Страница не найдена»."], "Сервер: сейчас стандартный пустой 404 Django — будет эта страница."],
+    closed: ["Приём заявок закрыт", ["Только у мероприятий: через 60 дней после закрытия бюро новые заявки через lost.am не принимаются.", "Видно заранее: на странице площадки полоса «Приём заявок завершён», в карточке и на странице вещи вместо «Это моя вещь» — эта полоса и «Позвонить организатору». Этот экран — если открыть заявку по старой ссылке.", "Уже поданные заявки, выдача и доставка продолжают работать — так и написано.", "Нажмите «Назад» в телефоне — увидите страницу фестиваля в этом состоянии; откройте любую вещь."], "Сервер: правило окна и ответ формы уже есть. Новое: странице площадки и вещи нужно знать, открыт ли приём (та же проверка), чтобы показать полосу заранее."],
+    venue404: ["Площадка недоступна (404 lost.am)", ["Когда: площадку не запустили или убрали в архив, клиента приостановили, у площадки свой домен и адрес на lost.am выключен, или в адресе ошибка.", "Все случаи выглядят одинаково и причину не называют: нельзя узнать, что у клиента, например, неоплаченный счёт, или перебором проверить, какие клиенты есть.", "Цвета и логотипа площадки нет — мы не подтверждаем, что она существует. Только lost.am и что делать: проверить адрес, обратиться в само место."], "Сервер: сейчас пустой ответ 404 без текста. Нужна оформленная страница с тем же кодом 404 для всех случаев; перенаправлений нет (по спецификации)."],
+    form: ["Заявка одной страницей", ["Длинный ответ — во весь экран по кнопке ⤢ (или само на телефоне, режим слева): фон затемнён, сверху «Отмена» и «Готово», смахнуть вниз — сохранить и закрыть.", "Без шагов: три группы полей на одной странице, кнопка всегда внизу.", "Вещь сверху, чтобы не ошибиться.", "Вопросы зависят от категории (у телефона — марка и приметы).", "Правила — одной строкой над галочкой согласия, открывают страницу правил; назад — к заявке, введённое не теряется.", "Слева можно заполнить пример одним нажатием."], "Сервер: те же поля, что сейчас; меняется вид и порядок."],
     formerr: ["Ошибки в заявке", ["Сводка сверху со ссылками на поля, ошибка под каждым полем, введённое не теряется."], "Сервер: проверки уже есть (ответ 422)."],
-    sent: ["Проверьте почту", ["Крупно: куда ушло письмо и что сделать дальше.", "Повторная отправка — не чаще раза в минуту.", "Предупреждение: без ссылки бюро заявку не увидит."], "Сервер: всё есть (72 часа, повтор с лимитом)."],
+    sent: ["Проверьте почту", ["Куда ушло письмо и что сделать: открыть его и нажать «Открыть заявку» — только тогда бюро увидит заявку.", "Сроки как на сервере: открыть ссылку в течение 72 часов, иначе неподтверждённая заявка удаляется; потом ссылка работает 30 дней.", "Под адресом — «Изменить почту». «Письмо не пришло?» ведёт к повторной отправке. Прежняя кнопка «Отправить снова» с таймером убрана: такого на сервере нет — новая ссылка приходит через форму, а старая при этом перестаёт работать."], "Сервер: всё есть. Новое — помнить в сессии этого браузера номер поданной заявки (72 часа): для «Прислать ссылку» и «Изменить почту»."],
+    resend: ["Письмо не пришло: одной кнопкой", ["Если заявку подавали в этом браузере: вещь, скрытая почта (an•••@example.am) и одна кнопка «Прислать ссылку». Почта скрыта — на общем устройстве следующий человек не увидит чужой адрес; ссылка всё равно уходит только на почту из заявки.", "«Изменить почту» — смена адреса. Если браузер не помнит заявку — сразу форма «Моя заявка» (только почта).", "Предупреждение: заявка, которую не открыли за 3 дня, уже удалена.", "Ограничение: 3 раза в час на почту, 30 с одной сети."], "Сервер: новое — запомнить в сессии этого браузера номер поданной заявки (не почту) до конца срока подтверждения, 72 часа; почту для кнопки сервер берёт из заявки и показывает скрытой. Остальное есть."],
+    fixmail: ["Изменить почту", ["Короткая кнопка «Изменить почту» на «Проверьте почту» (под адресом) и в «Письмо не пришло».", "Только в том браузере, где подали заявку, и только пока заявку не подтвердили (не открыли ссылку): бюро её ещё не видело, за ней нет ничего чужого.", "Текущий адрес скрыт (an•••@…), новый вводится целиком. Новая ссылка уходит на новый адрес, старая отменяется, отсчёт 72 часов начинается заново."], "Сервер новое: действие «исправить почту» для заявки из сессии этого браузера — только неподтверждённой, той же площадки; новая ссылка, старая отменяется; ограничение как у повторной отправки; в журнал — факт смены без самих адресов. Тесты поддельными запросами: без сессии — тот же ответ, что для чужой заявки; подтверждённая — 409; чужая площадка — 404; старая ссылка после смены не работает; сверх лимита — 429."],
+    mylink: ["Моя заявка", ["Одна форма — только почта, без номера вещи: сервер находит все заявки с этой почтой на этой площадке и присылает одно письмо со ссылками на каждую. Ответ на экране одинаковый, есть заявки или нет.", "Входы там, где ищут: «Моя заявка» в шапке страницы площадки; «Уже подали заявку? Получить ссылку» на странице и в карточке вещи; «Получить ссылку на мои заявки» на «Эта вещь недоступна»; «Получить новую ссылку» на «Ссылка больше не работает».", "Входа «вы уже подали заявку» по памяти браузера нет (решение владельца): строки «Уже подали заявку? Получить ссылку» под «Это моя вещь» достаточно."], "Сервер новое: повторная отправка по одной почте (без номера) — письмо со ссылками на все заявки этой почты на площадке, ссылки обновляются, старые перестают работать; изменение API_SPEC. Лимит: 3 в час на почту, 30 с сети. Тесты: одинаковый ответ, есть заявки или нет; чужая площадка не участвует; сверх лимита — 429."],
+    resent: ["Новая ссылка отправлена", ["После «Моя заявка» (только почта) — нейтрально: «Если на эту почту есть заявки на этой площадке, мы отправили письмо со ссылками на них». Так форма не выдаёт, есть ли заявки у этой почты.", "После кнопки — прямо: «Мы отправили новую ссылку на an•••@example.am» (это своя заявка из этого браузера)."], "Сервер: одинаковый ответ формы уже есть."],
+    link_bad: ["Ссылка больше не работает", ["Когда: пришла новая ссылка и старая отменилась, прошло больше 30 дней, ссылку скопировали не полностью, или заявку удалили, потому что её не открыли за 3 дня. Одна страница на всё — не выдаёт, есть ли заявка.", "Главное действие — «Получить новую ссылку» (форма «Моя заявка», только почта); отдельной строкой — про удалённые заявки; телефон бюро."], "Сервер: состояние есть, сейчас отвечает кодом 400 — будет 404, как все страницы «здесь ничего нет» (решение владельца): так же для страницы заявки и отзыва без доступа. Текст страницы свой."],
+    limit: ["Слишком много запросов", ["Когда: с одной сети пришло слишком много запросов (открытие вещей по номеру, поиск, оплата). Текст не обвиняет: лимит общий на сеть, например Wi-Fi торгового центра.", "Кнопка показывает, сколько ждать, и становится активной сама; потом возвращает туда, где человек был. В демо — 30 секунд; на сервере — из ответа (Retry-After).", "Телефон бюро — если срочно."], "Сервер: сейчас голый текст «Too many requests» — нужна оформленная страница с кодом 429."],
+    formlimit: ["Заявка: слишком много попыток", ["Если лимит сработал при отправке, форма остаётся с введённым: сверху — что случилось и через сколько можно отправить, кнопка ждёт.", "Введённое хранится черновиком в этой вкладке — переживает обновление страницы и уход с неё, пока вкладка открыта."], "Сервер: сейчас на месте формы голый текст 429 — нужно вернуть форму с данными и сообщением (код 429)."],
+    draft_back: ["Черновик заявки", ["Пока человек печатает, введённое сохраняется в этой вкладке — отдельно для каждой вещи, до 24 часов с последнего изменения (решение владельца). Обновил страницу, ушёл и вернулся, ждал лимита — всё на месте; сверху «Черновик восстановлен» и «Очистить».", "Закрыл вкладку — черновик исчез. После отправки — удаляется.", "Имя, почта, телефон и ответы в форму другой вещи не переносятся (решение владельца): вещей теряют одну-две, а на общем устройстве следующий человек не получит чужие данные."], "Сервер: ничего не хранит — черновик только в браузере гостя (sessionStorage); неотправленное без согласия на сервер не попадает."],
+    s_wd: ["Отозвана", ["Итог после отзыва: бюро больше не проверяет заявку, вещь осталась в бюро. Если передумали — заявку можно подать заново со страницы вещи (новая проверка)."], "Сервер: статус «отозвана» есть."],
+    wd_panel: ["Отозвать заявку", ["«Отозвать заявку» на странице статуса открывает панель снизу: что произойдёт и две кнопки — «Отозвать заявку» (красная) и «Не отзывать». Панель смахивается вниз.", "Последствия зависят от этапа: до одобрения — бюро перестанет проверять; после одобрения — одобрение отменится и вещь станет доступна другим; если запрошена доставка — она отменится.", "Если доставка уже оплачена, отозвать нельзя: сначала бюро отменяет доставку и возвращает деньги (так работает сервер)."], "Сервер: отзыв с подтверждением есть, правила этапов и запрет при оплаченной доставке — тоже."],
     email: ["Письмо", ["Письмо от бюро площадки через lost.am, одна кнопка.", "Логотип площадки в письме, подпись lost.am внизу."], "Сервер: текст писем уже есть; меняется оформление."],
     s_sub: ["Моя заявка: подана", ["Шкала этапов (lost.am) и одна фраза «что сейчас происходит».", "Вещь всегда видна сверху."], "Сервер: статусы уже есть."],
+    s_reopen: ["Одобрение отменено", ["Кто и когда: гость, чью заявку одобрили, а потом сотрудник вернул её на проверку (ошибка, пришла вторая заявка с подробными приметами, нужно уточнение). Гость мог уже собираться ехать или ждать доставку.", "Шкала откатывается на «Проверка». Главное крупно: вещь пока не отложена для вас — не приезжайте за ней.", "Сообщение сотрудника — почему и что нужно от гостя.", "Если была запрошена доставка (ещё не оплаченная) — «Доставка отменена, ничего не списано». Оплаченную доставку сервер не даёт отменить вместе с одобрением.", "Телефон бюро; отозвать заявку можно, как на проверке."], "Сервер: отмена одобрения есть (одобрена → на проверке, неоплаченная доставка отменяется, вещь снова в поиске; при оплаченной доставке — запрет). Новое (решения владельца): сообщение гостю при отмене обязательно, как при отказе, и заменяет старое сообщение об одобрении; признак «одобрение отменено» для этой страницы; отдельное письмо «Одобрение отменено — не приезжайте за вещью» — на этапе писем. Ответ гостя бюро — записан на потом."],
+    s_expired: ["Цена устарела", ["Кто и когда: гость не оплатил доставку за 7 дней, пока держится цена. Оплатить по старой цене нельзя.", "Старая цена зачёркнута; крупно — что будет дальше: бюро пересчитает и пришлёт письмо с новой ценой и кнопкой «Оплатить».", "Если ждать не хочется — «Забрать в бюро вместо доставки»: запрос доставки отменится, платить ничего не нужно."], "Сервер: срок цены 7 дней, запрет оплаты по устаревшей цене и пересчёт сотрудником есть. Новое: сотруднику — заметная пометка «цена устарела, пересчитайте» (экраны сотрудника), чтобы письмо гостю действительно пришло."],
+    pay_fail: ["Банк отказал", ["Та же страница оплаты, сверху — «Банк отклонил оплату», что деньги не списаны и почему так бывает; кнопка «Попробовать снова».", "Цена и ссылка на оплату остаются в силе; попыток — до 10 в час на доставку, дальше «Слишком много запросов».", "Причину отказа банк обычно не сообщает — поэтому текст перечисляет частые причины."], "Сервер: неудачный платёж и повтор есть (в демо). С настоящим банком — его коды отказа переводятся в понятные гостю слова."],
+    s_dcancel: ["Доставку отменили, деньги вернули", ["Кто и когда: бюро отменило уже оплаченную доставку (например, курьер не возит в этот район) и вернуло деньги.", "Сообщение бюро — почему; сумма возврата и срок зачисления (зависит от банка).", "Главное — вещь по-прежнему отложена для гостя: «Забрать в бюро» или «Запросить доставку снова»."], "Сервер: отмена оплаченной доставки с возвратом есть (только сотрудник, с причиной). Сейчас гость видит одну строку «Бюро отменило доставку» — без причины и возврата. Новое (решение владельца): сообщение гостю при отмене доставки обязательно, как при отмене одобрения; строка о возврате на странице заявки."],
+    s_delivered: ["Доставлено", ["Итог: заявка закрыта, когда курьер передал посылку (сотрудник отмечает «доставлено»).", "Перевозчик, трек-номер, сколько оплачено.", "Когда удалим адрес доставки: через 90 дней, за границу — через 180 (так работает сервер).", "«Что-то не так с посылкой?» — телефон бюро."], "Сервер: статус «доставлено» и удаление адресов по срокам есть — меняется вид."],
     s_rev: ["На проверке", ["Если сотрудник написал сообщение — оно здесь, как реплика бюро."], "Сервер: сообщение гостю уже есть."],
     s_ok: ["Одобрена", ["Два равных пути: «Забрать в бюро» (где, когда, что взять) и «Доставка» (цена от, с весом)."], "Сервер: всё есть."],
     delivery: ["Запрос доставки", ["Страна и город — свой список снизу экрана, с поиском страны; выглядит одинаково на любом телефоне.", "Страна → цена только для неё, с весом (ваше решение 10).", "По Армении — Ереван или другой город.", "Условия свёрнуты, согласие галочкой."], "Сервер: всё есть."],
@@ -458,8 +593,29 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
     s_rej: ["Отклонена", ["Сообщение сотрудника и следующий шаг: телефон бюро площадки, где оно, номер вещи.", "Строка «Бюро не отвечает? Поддержка lost.am» — по желанию, можно убрать."], "Сервер: телефон бюро уже есть в контактах площадки; поддержка lost.am — новый пункт."]
   };
 
-  const st = { venue: "sever", screen: "search", item: "0442", form: {}, errors: false, open: false, cat: null, zone: "yerevan", country: "AM", cityam: "", resendAt: 0, fsMode: "btn" };
+  const st = { mylinkBack: "search", resentList: false, fixed: false, fixBack: "sent", drafts: {}, claim: null, misc: {}, restored: false, resentTap: false, rulesBack: "search", venue: "sever", screen: "search", item: "482179", form: {}, errors: false, open: false, cat: null, zone: "yerevan", country: "AM", cityam: "", resent: false, resendBack: "sent", limited: false, limitUntil: 0, limitBack: "search", fsMode: "btn", formBack: "item" };
+  /* #itempage-482179-sever opens the item page straight away, as a shared link or QR would */
+  const HM = location.hash.match(/^#itempage-(\d{6})(?:-([a-z]+))?$/);
+  if (HM && ITEMS.some((i) => i.n === HM[1])) { st.item = HM[1]; if (HM[2] && VENUES[HM[2]]) st.venue = HM[2]; }
   const app = document.getElementById("app");
+  /* claim drafts: one per item, kept in this tab only (sessionStorage) — never copied to another item's form,
+     so a shared device never offers one person's name, contacts or answers to the next */
+  const DKEY = "lostam-proto-drafts";
+  try { st.drafts = JSON.parse(sessionStorage.getItem(DKEY) || "{}") || {}; } catch (err) { st.drafts = {}; }
+  const dkey = () => st.venue + ":" + st.item;
+  const draft = () => st.drafts[dkey()] || (st.drafts[dkey()] = {});
+  const saveDrafts = () => { try { sessionStorage.setItem(DKEY, JSON.stringify(st.drafts)); } catch (err) { /* private mode: the draft lives until the page closes */ } };
+  const hasDraft = () => Object.entries(st.drafts[dkey()] || {}).some(([k, v]) => k !== "ack" && k !== "_at" && String(v || "").trim());
+  const DRAFT_TTL = 24 * 3600 * 1000;
+  function purgeDrafts() {
+    let changed = false;
+    for (const [k, d] of Object.entries(st.drafts)) if (!d || !d._at || Date.now() - d._at > DRAFT_TTL) { delete st.drafts[k]; changed = true; }
+    if (changed) saveDrafts();
+  }
+  purgeDrafts();
+  const DEMO_CLAIM = { name: "Анна Карапетян", email: "anna@example.am", item: "482179", venue: "sever" };
+  const who = () => st.claim || DEMO_CLAIM;
+  const maskMail = (m) => { const [u, d] = String(m).split("@"); return (u.length > 2 ? u.slice(0, 2) : u.slice(0, 1)) + "•••@" + (d || ""); };
   const V = () => VENUES[st.venue];
   const IT = () => ITEMS.find((i) => i.n === st.item);
   function theme() {
@@ -470,7 +626,10 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
     s.setProperty("--brand-soft", mix(v.primary, "#ffffff", 0.86)); s.setProperty("--brand-shadow", v.primary + "47");
   }
   const pic = (it, big) => it.img ? `<img src="img/${it.img}.webp" alt="">` : `<div class="np">${I(it.c)}<span>Фото нет</span></div>`;
-  const bar = (backTo, sub) => `<div class="bar"><button class="back tap" data-go="${backTo}" aria-label="Назад">${I("back")}</button><span class="vl">${V().logo}</span><p class="vn">${V().name}<small>${sub}</small></p><span class="lmini"><span class="gem"></span>lost.am</span></div>`;
+  const bar = (backTo, sub) => `<div class="bar"><button class="back tap" data-go="${backTo}" aria-label="Назад">${I("back")}</button><span class="vl">${V().logo}</span><p class="vn">${V().name}<small>${sub}</small></p>${langBtn("")}</div>`;
+  /* the prototype speaks Russian only; on the site the button shows the page's own language */
+  const LANGS = [["hy", "Հայերեն", "армянский"], ["ru", "Русский", ""], ["en", "English", "английский"]];
+  const langBtn = (cls, style) => `<button class="${cls} lgb tap"${style ? ` style="${style}"` : ""} data-a="lang" aria-haspopup="dialog" aria-expanded="false" aria-label="Язык: русский">${I("globe")}<span>Рус</span></button>`;
   const mini = () => { const it = IT(); return `<div class="mini"><div class="ph">${pic(it)}</div><div><h3>${esc(it.t)}</h3><p><span class="tg">${V().pre}-${it.n}</span>${esc(it.p)}</p></div></div>`; };
 
   function search() {
@@ -482,18 +641,213 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
     app.style.setProperty("--sbar", onHdr);
     const list = ITEMS.filter((i) => !st.cat || i.c === st.cat);
     const grp = (name, f) => { const g = list.filter((i) => f(i.d)); return g.length ? `<h2 class="day">${name}<small>${g.length}</small></h2><div class="grid">${g.map((it) => `<button class="it tap" data-item="${it.n}"><div class="ph">${pic(it)}<span class="tag">${v.pre}-${it.n}</span></div><h3>${esc(it.t)}</h3><p>${esc(it.p)}</p></button>`).join("")}</div>` : ""; };
-    return `<header class="hdr" style="--on-hdr:${onHdr};color:${onHdr}">${tint}<div class="top"><span class="lmark"><span class="gem"></span>lost.am</span><button class="lang tap">Русский</button></div>
+    return `<header class="hdr" style="--on-hdr:${onHdr};color:${onHdr}">${tint}<div class="top"><span class="lmark"><span class="gem"></span>lost.am</span><button class="lang tap" style="margin-left:auto" data-go="mylink">Моя заявка</button>${langBtn("lang", "margin-left:0")}</div>
       <div class="venue"><span class="vlogo">${v.logo}</span><div><p class="vname">${v.name}</p><button class="vopen tap" data-a="hours" aria-haspopup="dialog"><i></i>Бюро открыто ${v.hours}${I("down")}</button></div></div><h1>Потеряли что-то у нас?</h1></header>
       <div class="pad sdock"><div class="search">${I("s")}<label class="sr" for="gq">Что вы потеряли</label><input id="gq" type="search" placeholder="Например, ключи или наушники"></div>
       <div class="chips">${CATS.map(([k, l]) => `<button class="chip tap" data-cat="${k}" aria-pressed="${st.cat === k}">${I(k)}${l}</button>`).join("")}</div></div>
-      <div class="pad" style="padding-bottom:40px">${grp("Сегодня", (d) => d === 0)}${grp("Вчера", (d) => d === 1)}${grp("На этой неделе", (d) => d >= 2)}</div>`;
+      ${st.closed ? `<div class="pad" style="margin-top:16px">${closedNote()}</div>` : ""}<div class="pad" style="padding-bottom:40px">${grp("Сегодня", (d) => d === 0)}${grp("Вчера", (d) => d === 1)}${grp("На этой неделе", (d) => d >= 2)}
+      <footer class="sfoot"><button class="hrs-link tap" data-go="rules">Правила возврата${I("fwd")}</button><p class="ifoot"><span class="gem"></span>Бюро находок работает на lost.am</p></footer></div>`;
   }
   function sheetHTML() {
     const it = IT(), v = V();
-    return `<div class="grab"></div><div class="sph">${pic(it)}<span class="tag">${v.pre}-${it.n}</span></div><div class="shd"><h3>${esc(it.t)}</h3><button class="x tap" data-a="close" aria-label="Закрыть">${I("x")}</button></div>
-      <div class="facts"><div>${I("clock")}Нашли ${dayL(it.d).toLowerCase()}${it.d < 2 ? ", " + (25 - it.d) + " ноября" : ""}</div><div>${I("pin")}${esc(it.p)}</div><div>${I("tag")}Номер ${v.pre}-${it.n}</div></div>
-      <button class="cta tap" data-go="form">Это моя вещь</button><div style="height:12px"></div>
+    return `<div class="grab"></div><div class="sph">${pic(it)}<span class="tag">${v.pre}-${it.n}</span></div><div class="shd"><h3>${esc(it.t)}</h3><button class="x tap" data-a="sharepanel" aria-label="Поделиться">${I("share")}</button><button class="x tap" data-a="close" aria-label="Закрыть">${I("x")}</button></div>
+      ${it.desc ? `<p class="sdesc">${esc(it.desc)}</p>` : ""}
+      <div class="facts"><div>${I("clock")}${foundL(it)}</div><div>${I("pin")}${esc(it.p)}</div><div>${I("tag")}Номер ${v.pre}-${it.n}</div></div>
+      ${st.closed ? `${closedNote()}<div style="height:10px"></div><button class="cta ghost tap" data-a="call">${I("phone")}Позвонить организатору</button>` : `<button class="cta tap" data-go="form">Это моя вещь</button><button class="hrs-link tap sheet-mylink" data-go="mylink">Уже подали заявку? Получить ссылку${I("fwd")}</button>`}<div style="height:12px"></div>
       <div class="trust"><span class="gem"></span><span><b>Защищено lost.am.</b> Вещь отдадут, только сверив приметы, которые знаете вы. Ваши контакты видит только бюро.</span></div>`;
+  }
+  /* return rules: short answers from the venue settings, then the venue's own text with its version */
+  function rulesShort() {
+    const r = V().rules;
+    return `${r.days ? `Хранят ${r.days} дней` : `Хранят до ${r.until}`}, забрать с документом. Версия ${r.ver}`;
+  }
+  /* the venue's own text holds only what the settings don't: no days, hours, address or delivery — those live above */
+  function rulesText(v) {
+    const r = v.rules;
+    return [
+      "Забрать вещь за владельца может другой человек: с запиской от владельца, где указан номер вещи, и со своим документом с фото.",
+      "Еду, напитки и вещи, которые портятся, бюро не хранит.",
+      "Деньги без кошелька и украшения отдают, только если вы точно назовёте сумму или опишете украшение.",
+      `Вещи, которые не забрали ${r.days ? "за срок хранения" : "до конца срока"}, бюро передаёт на благотворительность или утилизирует.`,
+      "Бюро не отвечает за вещи, оставленные без присмотра, но делает всё, чтобы вернуть найденное владельцу."
+    ];
+  }
+  function rulesPage() {
+    const v = V(), r = v.rules, place = v.place.charAt(0).toUpperCase() + v.place.slice(1);
+    const ship = r.am && r.intl ? "Доставка по Армении и за границу" : r.am ? "Доставка только по Армении" : "Доставки нет";
+    return `${bar(st.rulesBack, "Правила возврата")}<div class="body" style="padding-bottom:36px">
+      <div><h1 class="h1">Правила возврата</h1><p class="sub">${esc(v.name)}</p></div>
+      <div class="fs"><div><p class="flabel">Коротко</p><p class="sub" style="margin-top:2px;font-size:13.5px">Из настроек бюро, всегда актуально</p></div><div class="kv">
+        ${r.days || r.until ? `<div>${I("clock")}<span><b>${r.days ? `Хранят ${r.days} дней` : `Хранят до ${r.until}`}</b><small>${r.days ? "Со дня, когда вещь нашли" : "После фестиваля — в офисе организатора"}</small></span></div>` : ""}
+        <div>${I("desk")}<span><b>Забрать в бюро — бесплатно</b><small>Лично, с документом с фото. ${esc(place)}, сегодня ${v.hours}.</small><button class="hrs-link tap" data-a="hours" aria-haspopup="dialog">Весь график${I("fwd")}</button></span></div>
+        <div><span class="gem" aria-hidden="true"></span><span><b>Отдают только после проверки</b><small>Сотрудник сверит приметы из заявки с вещью. Ваши ответы видит только бюро.</small></span></div>
+        <div>${I("truck")}<span><b>${ship}</b><small>Платно: точную цену бюро пришлёт после взвешивания.${r.intl ? "" : " За границу не отправляем."} Документы и банковские карты — только лично.</small></span></div>
+      </div></div>
+      <article class="rtext"><h2>Дополнительно от бюро</h2><p class="ver">Версия ${r.ver}, действует с ${r.date}. Пишет бюро площадки.</p>${rulesText(v).map((t) => `<p>${esc(t)}</p>`).join("")}</article>
+      <p class="sub" style="margin-top:-8px;font-size:13.5px">Если правила изменятся, ваша заявка останется по той версии, с которой вы согласились.</p>
+      <div class="contact"><h3>Остались вопросы?</h3><div class="ct"><span class="ci">${I("phone")}</span><span><b>${v.tel}</b><small>Бюро находок, ${v.hours}</small></span></div><button class="cta ghost tap" data-a="call">${I("phone")}Позвонить в бюро</button></div>
+      <p class="ifoot"><span class="gem"></span>Бюро находок работает на lost.am</p>
+    </div>`;
+  }
+  /* item page: where a shared link or QR lands, so it carries everything the sheet has plus the venue context */
+  const CAT_L = Object.fromEntries([...CATS, ["other", "Другое"]]);
+  const PHOTOS = (it) => [{ src: it.img }, ...(it.more || [])];
+  const photoImg = (p, alt) => `<img src="img/${p.src}.webp" alt="${esc(alt)}" draggable="false"${p.zoom ? ` style="transform:scale(${p.zoom[0]});transform-origin:${p.zoom[1]}"` : ""}>`;
+  const foundL = (it) => `Нашли ${dayL(it.d).toLowerCase()}${it.d < 2 ? ", " + (25 - it.d) + " ноября" : ""}`;
+  const things = (n) => n + " " + ({ one: "вещь", few: "вещи", many: "вещей", other: "вещи" })[new Intl.PluralRules("ru").select(n)];
+  const QR_BASE = "https://agvangrigoryan.github.io/lostam-prototypes/app.html#itempage-";
+  const shareLink = () => `${V().sub}.lost.am/i/${V().pre}-${st.item}`;
+  const demoLink = () => `${QR_BASE}${st.item}-${st.venue}`;
+  function itemPage() {
+    const it = IT(), v = V(), ph = PHOTOS(it), many = ph.length > 1;
+    const place = v.place.charAt(0).toUpperCase() + v.place.slice(1);
+    return `${bar("search", "Бюро находок")}<div class="body ipage">
+      <div class="gal"><div class="gal-t" id="gal-t">${ph.map((p, i) => `<button class="gal-p" data-a="viewer" data-i="${i}" aria-label="Фото ${i + 1} из ${ph.length}: открыть во весь экран">${photoImg(p, it.t)}</button>`).join("")}</div>
+        <span class="tag">${v.pre}-${it.n}</span><span class="gal-n" aria-hidden="true">${many ? `<span><span id="gal-c">1</span> / ${ph.length}</span>` : ""}${I("expand")}</span>
+        ${many ? `<div class="gal-d">${ph.map((_, i) => `<button data-a="galdot" data-i="${i}" aria-label="Показать фото ${i + 1}" aria-current="${i === 0}"></button>`).join("")}</div>` : ""}</div>
+      <div class="ihead"><span class="cat">${I(it.c)}${CAT_L[it.c]}</span><h1 class="h1">${esc(it.t)}</h1></div>
+      <div class="facts"><div>${I("clock")}${foundL(it)}</div><div>${I("pin")}${esc(it.p)}</div><div>${I("tag")}Номер ${v.pre}-${it.n}</div></div>
+      ${it.desc ? `<p class="desc">${esc(it.desc)}</p>` : ""}
+      ${st.closed ? closedNote() : ""}<div class="fs"${st.closed ? " hidden" : ""}><p class="flabel">Как получить вещь</p><ol class="steps"><li><span>1</span><span>Нажмите «Это моя вещь» и ответьте на пару вопросов о ней.</span></li><li><span>2</span><span>Подтвердите почту: придёт письмо со ссылкой на заявку.</span></li><li><span>3</span><span>Бюро сверит ответы и предложит забрать вещь или доставить её.</span></li></ol><button class="hrs-link tap" data-go="rules">Правила возврата${I("fwd")}</button><button class="hrs-link tap" data-go="mylink">Уже подали заявку? Получить ссылку${I("fwd")}</button></div>
+      <div class="trust"><span class="gem"></span><span><b>Защищено lost.am.</b> Вещь отдадут, только сверив приметы, которые знаете вы. Ваши контакты видит только бюро.</span></div>
+      <div class="where"><h3>Вещь хранится в бюро</h3>
+        <div class="ct"><span class="ci">${I("desk")}</span><span><b style="font-size:16px">${esc(place)}</b><small>${esc(v.name)}, ${esc(v.addr)}</small></span></div>
+        <div class="ct"><span class="ci">${I("clock")}</span><span><b style="font-size:16px"><span class="open">Открыто</span>, сегодня ${v.hours}</b><button class="hrs-link tap" data-a="hours" aria-haspopup="dialog">Весь график${I("fwd")}</button></span></div>
+        <div class="ct"><span class="ci">${I("phone")}</span><span><b>${v.tel}</b><small>Вопросы по вещи — бюро находок</small></span></div></div>
+      ${simHTML(it, v)}
+      ${allBtn(v)}
+      <p class="ifoot"><span class="gem"></span>Бюро находок работает на lost.am</p>
+    </div><div class="dock idock"><button class="sq tap" data-a="sharepanel" aria-label="Поделиться">${I("share")}</button>${st.closed ? `<button class="cta tap" data-a="call">${I("phone")}Позвонить организатору</button>` : `<button class="cta tap" data-go="form">Это моя вещь</button>`}</div>`;
+  }
+  /* shared pieces: similar strip and the way back to every find */
+  function simHTML(it, v) {
+    const same = ITEMS.filter((i) => i.n !== it.n && i.c === it.c && Math.abs(i.d - it.d) <= 7).sort((a, b) => Math.abs(a.d - it.d) - Math.abs(b.d - it.d));
+    const more = same.slice(0, 4);
+    return more.length ? `<section class="sim" aria-labelledby="sim-h"><div class="sim-h"><h2 id="sim-h">Похожие находки</h2><p>${CAT_L[it.c]}, найдены за эту неделю</p></div>
+        <div class="hs">${more.map((m) => `<button class="it tap" data-ipage="${m.n}"><div class="ph">${pic(m)}<span class="tag">${v.pre}-${m.n}</span></div><h3>${esc(m.t)}</h3><p>${esc(dayL(m.d))}</p></button>`).join("")}<button class="it hs-all tap" data-a="simall"><span class="ph"><span class="hs-i">${I("fwd")}</span><b>${same.length > more.length ? "Все " + same.length : "Смотреть все"}</b><small>${CAT_L[it.c]} в поиске</small></span></button></div></section>` : "";
+  }
+  const allBtn = (v) => `<button class="alt tap" data-a="allitems"><span class="oi">${I("s")}</span><span><b>Все находки площадки</b><small>${esc(v.name)}: ${things(ITEMS.length)} за неделю</small></span>${I("fwd")}</button>`;
+  const lmFoot = '<p class="ifoot"><span class="gem"></span>Бюро находок работает на lost.am</p>';
+  const callCard = (v, title, hint) => `<div class="contact"><h3>${title}</h3><div class="ct"><span class="ci">${I("phone")}</span><span><b>${v.tel}</b><small>${hint}</small></span></div><button class="cta ghost tap" data-a="call">${I("phone")}Позвонить в бюро</button></div>`;
+
+  /* stage 4: mail, links, limits, withdrawal */
+  function resendForm() {
+    const v = V(), c = st.claim;
+    if (!c) return myLink();
+    const it = ITEMS.find((x) => x.n === c.item) || IT();
+    return `${bar(st.resendBack, "Письмо не пришло")}<div class="body">
+      <div><h1 class="h1">Получить ссылку заново</h1><p class="sub">Пришлём новую ссылку на заявку, которую вы подали в этом браузере, на <span class="mail">${esc(maskMail(c.email))}</span>. Прошлая ссылка перестанет работать.</p></div>
+      <div class="mini"><div class="ph">${pic(it)}</div><div><h3>${esc(it.t)}</h3><p><span class="tg">${v.pre}-${it.n}</span>${esc(it.p)}</p></div></div>
+      <button class="hrs-link tap" data-go="fixmail">Изменить почту${I("fwd")}</button>
+      <div class="cnote">${I("clock")}<span><b>Не открывали ссылку 3 дня после подачи?</b><small>Такая заявка уже удалена. Подайте её заново на странице вещи.</small></span></div>
+    </div><div class="dock"><button class="cta tap" data-a="resendtap">${I("mail")}Прислать ссылку</button></div>`;
+  }
+  /* "my claim": email only — one letter with links to every claim of this address at this venue */
+  function myLink() {
+    return `${bar(st.mylinkBack, "Моя заявка")}<div class="body">
+      <div><h1 class="h1">Ссылка на вашу заявку</h1><p class="sub">Введите почту, которую указали в заявке. Пришлём письмо со ссылками на все ваши заявки на этой площадке.</p></div>
+      ${fld("myemail", "Электронная почта из заявки", false, "email", "", st.misc.myemail || "")}
+      <div class="cnote">${I("clock")}<span><b>Не открывали ссылку 3 дня после подачи?</b><small>Такая заявка уже удалена. Подайте её заново на странице вещи.</small></span></div>
+    </div><div class="dock"><button class="cta tap" data-a="mylinkgo">${I("mail")}Получить ссылку</button></div>`;
+  }
+  function fixMail() {
+    const v = V(), c = who(), it = ITEMS.find((x) => x.n === c.item) || IT();
+    return `${bar(st.fixBack, "Изменить почту")}<div class="body">
+      <div><h1 class="h1">Изменить почту</h1><p class="sub">Пришлём ссылку на новый адрес.</p></div>
+      <div class="mini"><div class="ph">${pic(it)}</div><div><h3>${esc(it.t)}</h3><p><span class="tg">${v.pre}-${it.n}</span>${esc(it.p)}</p></div></div>
+      <div class="kv"><div>${I("mail")}<span>Сейчас в заявке<small>${esc(maskMail(c.email))}</small></span></div></div>
+      ${fld("fixmail", "Новая почта", false, "email", "Можно, пока вы не открыли ссылку из письма.", st.misc.fixmail || "")}
+    </div><div class="dock"><button class="cta tap" data-a="fixgo">${I("mail")}Отправить на новую почту</button></div>`;
+  }
+  function linkBad() {
+    const v = V();
+    return `${bar("search", "Бюро находок")}<div class="body">
+      <div class="sthead"><span class="sticon">${I("mail")}</span><h1 class="h1">Ссылка больше не работает</h1><p class="sub">Так бывает, если пришла новая ссылка (старая тогда перестаёт работать), прошло больше 30 дней или ссылку скопировали не полностью.</p></div>
+      <div class="cnote">${I("clock")}<span><b>Не открывали ссылку 3 дня после подачи?</b><small>Такая заявка удаляется. Подайте её заново на странице вещи.</small></span></div>
+      ${callCard(v, "Нужна помощь?", `Бюро находок, ${v.hours}`)}
+      ${lmFoot}
+    </div><div class="dock"><button class="cta tap" data-go="mylink">Получить новую ссылку</button></div>`;
+  }
+  function limitPage() {
+    const v = V();
+    return `${bar("search", "Бюро находок")}<div class="body">
+      <div class="sthead"><span class="sticon">${I("clock")}</span><h1 class="h1">Слишком много запросов</h1><p class="sub">С вашей сети пришло слишком много запросов подряд. Так мы защищаем находки от перебора. Подождите немного — кнопка внизу покажет, сколько осталось.</p></div>
+      <div class="cnote">${I("alert")}<span><b>Вы в общей сети?</b><small>Лимит общий для всей сети — например, Wi-Fi торгового центра, — поэтому он мог закончиться не из-за вас.</small></span></div>
+      ${callCard(v, "Срочно?", `Бюро находок, ${v.hours}`)}
+      ${lmFoot}
+    </div><div class="dock"><button class="cta tap" data-a="retry" disabled>Попробовать снова</button></div>`;
+  }
+  function limitTick() {
+    clearTimeout(limitTick.t); if (st.screen !== "limit") return;
+    const b = app.querySelector('[data-a="retry"]'); if (!b) return;
+    const left = Math.max(0, Math.ceil((st.limitUntil - Date.now()) / 1000));
+    b.disabled = !!left; b.textContent = left ? `Попробовать снова через ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : "Попробовать снова";
+    if (left) limitTick.t = setTimeout(limitTick, 1000);
+  }
+  /* withdrawal: what happens at this stage, then a red confirm and a calm way out */
+  function openWithdraw(trigger, kind) {
+    lastTrigger = trigger;
+    const approved = ["s_ok", "s_wait", "s_price", "pickup", "s_dcancel", "s_expired"].includes(kind), delivery = ["s_wait", "s_price", "s_expired"].includes(kind);
+    const lines = approved
+      ? ["Одобрение отменится, и вещь снова станет доступна другим.", ...(delivery ? ["Запрошенная доставка отменится."] : []), "Чтобы потом получить вещь, понадобится новая заявка и новая проверка."]
+      : ["Бюро перестанет проверять вашу заявку.", "Вещь останется в бюро. Передумаете — подайте заявку заново."];
+    layer.innerHTML = `<div class="dim" data-pk="close"></div><div class="pk" role="alertdialog" aria-modal="true" aria-labelledby="wd-t" aria-describedby="wd-l"><div class="grab"></div><div class="pk-h"><h3 id="wd-t">Отозвать заявку?</h3><button class="x tap" data-pk="close" aria-label="Закрыть">${I("x")}</button></div>
+      <div class="pk-l shp">${mini()}<ul class="wd-l" id="wd-l">${lines.map((l) => `<li>${l}</li>`).join("")}</ul>
+        <button class="cta warn tap" data-wd="yes">Отозвать заявку</button><button class="cta ghost tap" data-pk="close">Не отзывать</button></div></div>`;
+    mountLayerSheet(".pk", ".grab, .pk-h", {});
+    requestAnimationFrame(() => layer.querySelector('[data-pk="close"].ghost')?.focus({ preventScroll: true }));
+  }
+  /* stage 3: states where the guest cannot claim — never say why an item or a venue is hidden */
+  function closedNote() {
+    return `<div class="cnote" role="note">${I("clock")}<span><b>Приём заявок завершён ${V().closedOn}</b><small>Новые заявки через lost.am больше не принимаются. Уже поданные продолжают работать.</small></span></div>`;
+  }
+  /* one page for an item that was taken, removed or never existed: nothing on it tells these apart */
+  function recentHTML(v) {
+    const list = ITEMS.slice(0, 4);
+    return `<section class="sim" aria-labelledby="rec-h"><div class="sim-h"><h2 id="rec-h">Недавние находки</h2><p>Найдены за эту неделю</p></div>
+        <div class="hs">${list.map((m) => `<button class="it tap" data-ipage="${m.n}"><div class="ph">${pic(m)}<span class="tag">${v.pre}-${m.n}</span></div><h3>${esc(m.t)}</h3><p>${esc(dayL(m.d))}</p></button>`).join("")}<button class="it hs-all tap" data-a="allitems"><span class="ph"><span class="hs-i">${I("fwd")}</span><b>Смотреть все</b><small>${things(ITEMS.length)} за неделю</small></span></button></div></section>`;
+  }
+  /* the venue's 404: one page for every address inside a working venue that leads nowhere.
+     Item links (taken, waiting for handover, draft, archived, another venue's, never existed, malformed) all get it,
+     with the same status code; only the wording follows the shape of the address the visitor typed. */
+  function gone(kind) {
+    const it = IT(), v = V(), item = kind !== "page";
+    return `${bar("search", "Бюро находок")}<div class="body">
+      ${kind === "submit" ? `<div class="summary" role="alert"><b>Заявка не отправлена</b><span>Эта вещь недоступна.</span></div>` : ""}
+      <div class="sthead"><span class="sticon">${I(item ? "box" : "s")}</span><h1 class="h1">${item ? "Эта вещь недоступна" : "Страница не найдена"}</h1><p class="sub">${item ? `Вещи <span class="inline-tag">${v.pre}-${it.n}</span> нет в поиске: её отдали или отложили по чьей-то заявке, сняли с сайта, или в номере ошибка. Если вы подавали заявку — её статус на странице заявки.` : "По этой ссылке ничего нет. Возможно, в адресе ошибка."}</p></div>
+      ${item ? callCard(v, "Уверены, что вещь ваша?", `Позвоните в бюро и назовите номер ${v.pre}-${it.n}`) : callCard(v, "Ищете свою вещь?", `Бюро находок, ${v.hours}`)}
+      ${item ? `<div class="cnote">${I("mail")}<span><b>Уже подавали заявку на неё?</b><small>Откройте её по ссылке из письма — там её статус. Потеряли письмо — пришлём ссылку заново.</small><button class="hrs-link tap" data-go="mylink">Получить ссылку на мои заявки${I("fwd")}</button></span></div>` : ""}
+      ${recentHTML(v)}
+      ${lmFoot}
+    </div>`;
+  }
+
+
+  function closedPage() {
+    const v = V();
+    return `${bar("search", "Бюро находок")}<div class="body">
+      <div class="sthead"><span class="sticon">${I("clock")}</span><h1 class="h1">Приём заявок завершён</h1><p class="sub">Заявки через lost.am принимались до ${v.closedOn}. Новую подать уже нельзя.</p></div>
+      <div class="contact"><h3>Если вещь ваша</h3><p class="sub">Свяжитесь с организатором напрямую: он подскажет, можно ли ещё её получить.</p><div class="ct"><span class="ci">${I("phone")}</span><span><b>${v.tel}</b><small>Организатор, ${esc(v.name)}</small></span></div><button class="cta ghost tap" data-a="call">${I("phone")}Позвонить организатору</button></div>
+      <div class="cnote">${I("mail")}<span><b>Подали заявку раньше?</b><small>Она продолжает работать: откройте её по ссылке из письма. Выдача и доставка тоже работают.</small></span></div>
+      ${allBtn(v)}
+      ${lmFoot}
+    </div>`;
+  }
+  function venue404() {
+    return `<div class="center" style="padding-top:62px">
+      <div class="top" style="--on-hdr:#14161a;color:#14161a"><span class="lmark"><span class="gem"></span>lost.am</span>${langBtn("lang")}</div>
+      <div class="sthead" style="margin-top:22px"><span class="gem big"></span><h1 class="h1">Страница не найдена</h1><p class="sub">Здесь нет страницы бюро находок. Возможно, ссылка устарела или место больше не принимает обращения через lost.am.</p></div>
+      <div class="fs"><p class="flabel">Что можно сделать</p><ol class="steps"><li><span>1</span><span>Проверьте адрес: обычно он написан на табличке бюро находок или на сайте места.</span></li><li><span>2</span><span>Обратитесь в само место: на ресепшен, информационную стойку или по телефону с их сайта.</span></li></ol></div>
+      <p class="ifoot" style="margin-top:auto">lost.am — бюро находок для торговых центров, отелей и мероприятий</p>
+    </div>`;
+  }
+  function wireGallery() {
+    const t = app.querySelector("#gal-t"); if (!t) return;
+    t.addEventListener("scroll", () => {
+      const i = Math.round(t.scrollLeft / Math.max(1, t.clientWidth)), c = app.querySelector("#gal-c");
+      if (c) c.textContent = String(i + 1);
+      app.querySelectorAll(".gal-d button").forEach((d, k) => d.setAttribute("aria-current", String(k === i)));
+    }, { passive: true });
   }
   const fld = (id, label, opt, type, help, val, multi) => {
     const bad = st.errors && !opt && !String(val || "").trim();
@@ -501,13 +855,15 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
     return `<div class="fld${bad ? " bad" : ""}"><label for="f-${id}">${label}${opt ? " <small>(необязательно)</small>" : ""}</label>${ctrl}<p class="errm" id="e-${id}">${I("alert")}${type === "email" ? "Укажите адрес почты, например name@example.am" : "Заполните это поле"}</p>${help ? `<p class="help" id="h-${id}">${help}</p>` : ""}</div>`;
   };
   function form() {
-    const it = IT(), f = st.form, qs = Q[it.c] || Q.other;
+    const it = IT(), f = draft(), qs = Q[it.c] || Q.other;
     const missing = st.errors ? ["name", "email", "lost", ...qs.map((q) => q[0])].filter((k) => !String(f[k] || "").trim()) : [];
     const ackBad = st.errors && !f.ack;
     const lbl = { name: "Ваше имя", email: "Электронная почта", lost: "Когда и где вы потеряли вещь" };
     qs.forEach(([k, l]) => (lbl[k] = l.replace(/\.$/, "")));
-    return `${bar("item", "Заявка на вещь")}<div class="body">
+    return `${bar(st.formBack, "Заявка на вещь")}<div class="body">
       <div><h1 class="h1">Это моя вещь</h1><p class="sub">Расскажите, почему она ваша. Сотрудник сверит ответы с вещью.</p></div>
+      ${st.limited ? `<div class="summary" role="alert" tabindex="-1" id="sum"><b>Заявка не отправлена: слишком много попыток</b><span>С вашей сети за последний час отправили слишком много заявок. Всё, что вы ввели, сохранено в этой вкладке — отправить можно через 40 минут.</span></div>` : ""}
+      ${st.restored && !st.limited ? `<div class="cnote dnote" role="status">${I("check")}<span><b>Черновик восстановлен</b><small>Он хранится только в этой вкладке: исчезнет, когда вы её закроете, или через сутки без изменений.</small></span><button type="button" class="lnk-b tap" data-a="cleardraft">Очистить</button></div>` : ""}
       ${missing.length || ackBad ? `<div class="summary" role="alert" tabindex="-1" id="sum"><b>Проверьте ${missing.length + (ackBad ? 1 : 0)} ${({ one: "поле", few: "поля", many: "полей", other: "поля" })[new Intl.PluralRules("ru").select(missing.length + (ackBad ? 1 : 0))]}</b>${missing.map((k) => `<a href="#f-${k}" data-focus="f-${k}">${lbl[k]}</a>`).join("")}${ackBad ? `<a href="#f-ack" data-focus="f-ack">Согласие с правилами</a>` : ""}</div>` : ""}
       ${mini()}
       <fieldset class="fs"><legend>Как с вами связаться</legend>
@@ -520,32 +876,33 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
         ${qs.map(([k, l]) => fld(k, l.replace(/\.$/, ""), false, "text", "", f[k], true)).join("")}
         <div class="trust"><span class="gem"></span><span><b>Ответы видит только сотрудник бюро.</b> На странице вещи их никто не увидит. Не пишите номера документов и карт.</span></div>
       </fieldset>
-      <details class="rules"><summary>Правила возврата ${esc(V().name)}<span class="ch">${I("down")}</span></summary><div class="txt"><p>Найденные вещи хранятся 90 дней.</p><p>Выдача — в бюро находок при предъявлении документа, удостоверяющего личность.</p><p>Документы и банковские карты не публикуются и не отправляются.</p></div></details>
+      <button type="button" class="alt tap" data-go="rules"><span class="oi">${I("documents")}</span><span><b>Правила возврата</b><small>${rulesShort()}</small></span>${I("fwd")}</button>
       <label class="check${ackBad ? " bad" : ""}"><input type="checkbox" id="f-ack" data-f="ack" ${f.ack ? "checked" : ""}><span>Я прочитал(а) правила и согласен(на), что бюро использует мои контакты и ответы для проверки</span></label>
-    </div><div class="dock"><button class="cta tap" data-a="submit">Отправить заявку</button></div>`;
+    </div><div class="dock">${st.limited ? `<button class="cta" disabled>Отправить можно через 40 мин</button>` : `<button class="cta tap" data-a="submit">Отправить заявку</button>`}</div>`;
   }
   function sent() {
-    const left = Math.max(0, Math.ceil((st.resendAt - Date.now()) / 1000));
-    return `${bar("form", "Заявка отправлена")}<div class="center" style="padding-top:8px">
+    const again = st.resent, mail = esc(maskMail(who().email));
+    return `${bar(again ? (st.resentList ? "mylink" : st.resendBack) : "form", again ? "Письмо не пришло" : "Заявка отправлена")}<div class="center" style="padding-top:8px">
       <div class="env"><svg viewBox="0 0 24 24">${P.mail}</svg></div>
-      <div><h1 class="h1">Проверьте почту</h1><p class="sub">Мы отправили ссылку на <span class="mail">${esc(st.form.email || "anna@example.am")}</span></p></div>
-      <ol class="steps"><li><span>1</span><span>Откройте письмо от бюро ${esc(V().name)}.</span></li><li><span>2</span><span>Нажмите «Открыть заявку» — только после этого бюро её увидит.</span></li><li><span>3</span><span>Ссылка действует 72 часа. Не пересылайте её другим людям.</span></li></ol>
-      <div class="links"><button class="cta tap" data-go="email">${I("mail")}Открыть почту</button><button class="resend tap" data-a="resend" ${left ? "disabled" : ""}>${left ? "Отправить снова можно через " + left + " с" : "Письмо не пришло? Отправить снова"}</button><p class="sub" style="text-align:center;font-size:13.5px">Загляните в папку «Спам».</p></div></div>`;
+      <div><h1 class="h1">Проверьте почту</h1><p class="sub">${!again && st.fixed ? `Ссылка отправлена на <span class="mail">${esc(who().email)}</span>. Старая ссылка больше не работает.` : again && st.resentList ? `Если на почту <span class="mail">${esc(st.misc.myemail || "")}</span> есть заявки на этой площадке, мы отправили письмо со ссылками на них. Прошлые ссылки больше не работают.` : again ? `Мы отправили новую ссылку на <span class="mail">${mail}</span>. Прошлая ссылка перестала работать.` : `Мы отправили ссылку на <span class="mail">${esc(who().email)}</span>`}</p>${again ? "" : `<button class="hrs-link tap" data-go="fixmail">Изменить почту${I("fwd")}</button>`}</div>
+      <ol class="steps">${again && st.resentList ? `<li><span>1</span><span>Откройте письмо «Ссылки на ваши заявки» от бюро находок.</span></li><li><span>2</span><span>Нажмите на нужную заявку.</span></li>` : `<li><span>1</span><span>Откройте письмо «Подтвердите заявку» от бюро находок.</span></li><li><span>2</span><span>Нажмите «Открыть заявку» — только после этого бюро её увидит.</span></li>`}<li><span>3</span><span>${again && st.resentList ? "Неподтверждённую заявку откройте в течение 72 часов, иначе она удалится." : "Откройте ссылку в течение 72 часов, иначе заявка удалится. Потом ссылка работает 30 дней."}</span></li></ol>
+      <div class="links"><button class="cta tap" data-go="email">${I("mail")}Открыть почту</button><button class="resend tap" data-go="resend">Письмо не пришло?</button><p class="sub" style="text-align:center;font-size:13.5px">Загляните в папку «Спам». Подавать заявку заново не нужно.</p></div></div>`;
   }
+
   function email() {
     const it = IT(), v = V();
     app.style.setProperty("--sbar", "#14161a");
     return `<div class="inbox"><div class="ih"><button class="back tap" data-go="sent" aria-label="Назад">${I("back")}</button>Входящие</div>
       <article class="letter"><div class="lh"><span class="av">${v.logo}</span><div><b>Бюро находок ${esc(v.name)}</b><small>через lost.am · сейчас</small></div></div>
-      <div class="lbody"><h2>Подтвердите заявку на вещь ${v.pre}-${it.n}</h2><p>Здравствуйте, ${esc((st.form.name || "Анна").split(" ")[0])}! Вы подали заявку на «${esc(it.t.toLowerCase())}». Откройте её, чтобы бюро начало проверку.</p>
-        <button class="cta tap" data-go="s_sub">Открыть заявку</button><p style="font-size:13.5px;color:var(--g-mut)">Ссылка действует 72 часа. Если заявку подавали не вы — просто удалите письмо.</p>
+      <div class="lbody"><h2>Подтвердите заявку на вещь ${v.pre}-${it.n}</h2><p>Здравствуйте, ${esc(String(who().name || "Анна").split(" ")[0])}! Вы подали заявку на «${esc(it.t.toLowerCase())}». Откройте её, чтобы бюро начало проверку.</p>
+        <button class="cta tap" data-go="s_sub">Открыть заявку</button><p style="font-size:13.5px;color:var(--g-mut)">Откройте заявку в течение 72 часов, иначе она удалится. Если заявку подавали не вы — просто удалите письмо.</p>
         <div class="lfoot"><span class="gem"></span>Бюро находок работает на lost.am</div></div></article></div>`;
   }
   function status(kind) {
     const it = IT(), v = V();
-    const stage = { s_sub: 1, s_rev: 2, s_ok: 3, s_wait: 3, s_price: 3, s_sent: 3.5, s_done: 4, s_rej: 2 }[kind];
+    const stage = { s_sub: 1, s_rev: 2, s_ok: 3, s_wait: 3, s_price: 3, s_sent: 3.5, s_done: 4, s_rej: 2, s_wd: 2, s_reopen: 1.5, s_delivered: 4, s_dcancel: 3, s_expired: 3 }[kind];
     const lbls = ["Подана", "Проверка", "Одобрена", "Выдана"];
-    const track = kind === "s_rej" ? "" : `<div class="track" aria-label="Этап заявки"><div class="row">${[1, 2, 3, 4].map((i) => `<i class="${i <= stage ? "on" : i - 0.5 === stage ? "now" : ""}"></i>`).join("")}</div><div class="lbls">${lbls.map((l, i) => `<span class="${i + 1 <= Math.ceil(stage) ? "on" : ""}">${l}</span>`).join("")}</div></div>`;
+    const track = kind === "s_rej" || kind === "s_wd" ? "" : `<div class="track" aria-label="Этап заявки"><div class="row">${[1, 2, 3, 4].map((i) => `<i class="${i <= stage ? "on" : i - 0.5 === stage ? "now" : ""}"></i>`).join("")}</div><div class="lbls">${lbls.map((l, i) => `<span class="${i + 1 <= Math.ceil(stage) ? "on" : ""}">${l}</span>`).join("")}</div></div>`;
     const staff = (t) => `<div class="msg">${esc(t)}<small>Сотрудник бюро, сегодня 12:40</small></div>`;
     const S = {
       s_sub: `<div class="state"><span class="pill">${I("check")}Почта подтверждена</span><h2>Заявка у бюро</h2><p>Сотрудник сверит ваши ответы с вещью. Обычно это занимает до одного дня — мы напишем на почту.</p></div>`,
@@ -554,14 +911,29 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
         <div class="choice"><button class="opt tap" data-go="pickup"><span class="oi">${I("desk")}</span><span><b>Забрать в бюро</b><small>${esc(v.place)}, ${v.hours}. Возьмите документ с фото.</small></span>${I("fwd")}</button>
         <button class="opt tap" data-go="delivery"><span class="oi">${I("truck")}</span><span><b>Получить доставкой</b><small>По Еревану от 2 500 драм за посылку до 5 кг</small></span>${I("fwd")}</button></div>`,
       s_wait: `<div class="state"><span class="pill">${I("truck")}Доставка запрошена</span><h2>Ждём цену</h2><p>Бюро упакует и взвесит вещь, затем пришлёт цену письмом с кнопкой «Оплатить». Обычно в течение дня.</p></div>
-        <div class="kv"><div>${I("pin")}<span>Ереван, ул. Абовяна<small>Курьер, получатель ${esc((st.form.name || "Анна Карапетян"))}</small></span></div></div>`,
+        <div class="kv"><div>${I("pin")}<span>Ереван, ул. Абовяна<small>Курьер, получатель ${esc(who().name || "Анна Карапетян")}</small></span></div></div>`,
       s_price: `<div class="state"><span class="pill">${I("truck")}Доставка</span><h2>Цена готова</h2></div><div class="price"><span class="amt">2 500 драм</span><span class="br">Курьер по Еревану 1 500 + сбор lost.am 1 000. Посылка 1,2 кг.</span><span class="till">${I("clock")}Цена действует до 2 декабря</span></div>
         <button class="cta tap" data-go="pay">${I("card")}Оплатить</button><button class="cta ghost tap" data-a="share">Оплатит другой человек</button>`,
       s_sent: `<div class="state good"><h2>Вещь в пути</h2><p>Курьер привезёт её в ближайшие дни.</p></div><div class="kv"><div>${I("truck")}<span>Курьер по Еревану<small>Перевозчик</small></span></div><div>${I("tag")}<span class="mono">AM4527193</span></div><div>${I("check")}<span>Оплачено 2 500 драм<small>демо-оплата</small></span></div></div>`,
       s_done: `<div class="state good"><h2>Вещь у вас</h2><p>Выдана сегодня в 18:20. Заявка закрыта. Спасибо, что пользуетесь бюро ${esc(v.name)}.</p></div>`,
+      s_reopen: `<div class="state"><span class="pill warn">${I("alert")}Одобрение отменено</span><h2>Бюро снова проверяет заявку</h2><p>Вещь пока не отложена для вас. Не приезжайте за ней, пока бюро снова не одобрит заявку, — мы напишем на почту.</p></div>${staff("Извините, нам нужно перепроверить: на эту вещь пришла ещё одна заявка с подробными приметами. Уточните, пожалуйста, что было в чехле.")}
+        <div class="cnote">${I("truck")}<span><b>Доставка отменена</b><small>Вы её не оплачивали, поэтому ничего не списано.</small></span></div>
+        ${callCard(v, "Вопросы?", `Бюро находок ${esc(v.name)}, ${v.hours}`)}`,
+      s_delivered: `<div class="state good"><span class="pill">${I("check")}Заявка закрыта</span><h2>Вещь доставлена</h2><p>Курьер передал посылку получателю 27 ноября. Спасибо, что пользуетесь бюро находок.</p></div>
+        <div class="kv"><div>${I("truck")}<span>Курьер по Еревану<small>Перевозчик</small></span></div><div>${I("tag")}<span class="mono">AM4527193</span></div><div>${I("check")}<span>Оплачено 2 500 драм<small>демо-оплата</small></span></div></div>
+        <div class="cnote">${I("pin")}<span><b>Адрес доставки удалим через 90 дней</b><small>До этого он нужен на случай вопросов по посылке. При доставке за границу — через 180 дней.</small></span></div>
+        ${callCard(v, "Что-то не так с посылкой?", `Бюро находок, ${v.hours}`)}`,
+      s_dcancel: `<div class="state"><span class="pill warn">${I("alert")}Доставка отменена</span><h2>Бюро отменило доставку</h2><p>Вещь по-прежнему отложена для вас: заберите её в бюро или запросите доставку снова.</p></div>${staff("Курьерская служба до конца недели не принимает посылки в ваш район. Деньги вернули — заберите вещь в бюро или запросите доставку позже.")}
+        <div class="price"><span class="br">Возврат оплаты</span><span class="amt" style="font-size:28px">2 500 драм</span><span class="br">Вернём на карту, с которой платили. Срок зачисления зависит от банка, обычно до 10 рабочих дней. В демо деньги не списывались.</span></div>
+        <div class="choice"><button class="opt tap" data-go="pickup"><span class="oi">${I("desk")}</span><span><b>Забрать в бюро</b><small>${esc(v.place)}, ${v.hours}. Возьмите документ с фото.</small></span>${I("fwd")}</button>
+        <button class="opt tap" data-go="delivery"><span class="oi">${I("truck")}</span><span><b>Запросить доставку снова</b><small>Бюро снова взвесит посылку и пришлёт цену</small></span>${I("fwd")}</button></div>`,
+      s_expired: `<div class="state"><span class="pill warn">${I("clock")}Цена устарела</span><h2>Цена доставки больше не действует</h2><p>Цену фиксируют на 7 дней, этот срок закончился 2 декабря. Бюро пересчитает цену и пришлёт письмо с новой ценой и кнопкой «Оплатить». Обычно в течение дня.</p></div>
+        <div class="price old"><span class="amt">2 500 драм</span><span class="br">Курьер по Еревану. Цена действовала до 2 декабря.</span></div>
+        <button class="alt tap" data-go="pickup"><span class="oi">${I("desk")}</span><span><b>Забрать в бюро вместо доставки</b><small>Запрос доставки отменится, платить ничего не нужно</small></span>${I("fwd")}</button>`,
+      s_wd: `<div class="state"><span class="pill">${I("check")}Отозвана вами</span><h2>Заявка отозвана</h2><p>Бюро больше не проверяет её. Вещь осталась в бюро: если передумаете, подайте заявку заново — понадобится новая проверка.</p></div><button class="alt tap" data-go="itempage"><span class="oi">${I("box")}</span><span><b>Открыть страницу вещи</b><small>Если вещь ещё там, заявку можно подать снова</small></span>${I("fwd")}</button>`,
       s_rej: `<div class="state bad"><h2>Заявка отклонена</h2><p>Приметы не совпали с вещью.</p></div>${staff("К сожалению, описание не совпало с найденной вещью. Если вы уверены, что вещь ваша, позвоните или подойдите в бюро.")}<div class="contact"><h3>Свяжитесь с бюро</h3><div class="ct"><span class="ci">${I("phone")}</span><span><b>${v.tel}</b><small>Бюро находок ${esc(v.name)}, ${v.hours}</small></span></div><div class="ct"><span class="ci">${I("desk")}</span><span>${esc(v.place)}<small>Назовите номер вещи ${v.pre}-${it.n}</small></span></div><button class="cta tap" data-a="call">${I("phone")}Позвонить в бюро</button><div class="ct ct-lm"><span class="gem"></span><span><b>Бюро не отвечает?</b><small>Поддержка lost.am: help@lostam.example</small></span></div></div>`
     };
-    const tail = ["s_done", "s_rej", "s_sent"].includes(kind) ? "" : `<button class="more2 tap danger" data-a="withdraw">Отозвать заявку</button>`;
+    const tail = ["s_done", "s_rej", "s_sent", "s_wd", "s_delivered"].includes(kind) ? "" : `<button class="more2 tap danger" data-a="withdraw" data-k="${kind}" aria-haspopup="dialog">Отозвать заявку</button>`;
     return `${bar("search", "Моя заявка")}<div class="body" style="padding-bottom:40px">${mini()}${track}${S[kind]}
       <div class="trust"><span class="gem"></span><span><b>Ссылка на эту страницу — только ваша.</b> Не пересылайте её. Контакты и ответы видит только бюро.</span></div>${tail}</div>`;
   }
@@ -585,7 +957,7 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
       <div class="fld"><span class="flabel" id="l-country">Страна</span>${pickBtn("country", "l-country", cName(st.country), "")}</div>
       <div class="seg2" id="dz" role="group" aria-label="Где в Армении" ${st.country === "AM" ? "" : "hidden"}><button data-zone="yerevan" aria-pressed="${st.zone === "yerevan"}">Ереван</button><button data-zone="armenia" aria-pressed="${st.zone === "armenia"}">Другой город</button></div>
       <div class="price" id="dp" aria-live="polite"><span class="amt" style="font-size:28px">${pr[0]}</span><span class="br">${pr[1]}. Точная цена — после взвешивания.</span></div>
-      <fieldset class="fs"><legend>Кому и куда</legend>${fld("rname", "Получатель", false, "text", "", st.form.name || "Анна Карапетян")}${fld("rphone", "Телефон получателя", false, "tel", "Курьер позвонит перед доставкой.", "+374 91 000000")}<div id="dc" style="display:grid;gap:14px">${cityField()}</div>${fld("addr", "Улица, дом, квартира", false, "text", "", "ул. Абовяна, 1, кв. 5")}${fld("zip", "Почтовый индекс", true, "text", "", "")}</fieldset>
+      <fieldset class="fs"><legend>Кому и куда</legend>${fld("rname", "Получатель", false, "text", "", who().name || "Анна Карапетян")}${fld("rphone", "Телефон получателя", false, "tel", "Курьер позвонит перед доставкой.", "+374 91 000000")}<div id="dc" style="display:grid;gap:14px">${cityField()}</div>${fld("addr", "Улица, дом, квартира", false, "text", "", "ул. Абовяна, 1, кв. 5")}${fld("zip", "Почтовый индекс", true, "text", "", "")}</fieldset>
       <details class="rules"><summary>Условия доставки<span class="ch">${I("down")}</span></summary><div class="txt"><p>Документы и банковские карты не отправляются.</p><p>Электроника за границу — только экспресс-доставкой.</p><p>Адрес хранится 90 дней после доставки, затем удаляется.</p></div></details>
       <label class="check"><input type="checkbox" checked><span>Принимаю условия доставки</span></label>
     </div><div class="dock"><button class="cta tap" data-go="s_wait">Запросить доставку</button></div>`;
@@ -598,14 +970,15 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
     scr.querySelector("#dc").innerHTML = cityField();
     const pv = scr.querySelector("#pv-country"); if (pv) pv.textContent = cName(st.country);
   }
-  function pay() {
+  function pay(fail) {
     const it = IT(), v = V();
     return `${bar("s_price", "Оплата доставки")}<div class="body">
       <span class="demo">${I("alert")}Демо — деньги не списываются</span>
+      ${fail ? `<div class="summary" role="alert" tabindex="-1" id="sum"><b>Банк отклонил оплату</b><span>Деньги не списаны. Так бывает, если на карте не хватает денег, банк запретил оплату в интернете или карта не подходит. Попробуйте снова или другую карту.</span></div>` : ""}
       <div><h1 class="h1">2 500 драм</h1><p class="sub">Доставка вещи ${v.pre}-${it.n} курьером по Еревану</p></div>${mini()}
       <div class="kv"><div>${I("desk")}<span>Бюро ${esc(v.name)}<small>получатель оплаты</small></span></div><div>${I("clock")}<span>Цена действует до 2 декабря</span></div></div>
       <div class="trust"><span class="gem"></span><span><b>Оплата через lost.am.</b> Адрес и контакты на этой странице не показываются. Если заказ отменят, деньги вернутся.</span></div>
-    </div><div class="dock"><button class="cta tap" data-a="paynow">${I("card")}Оплатить 2 500 драм</button></div>`;
+    </div><div class="dock"><button class="cta tap" data-a="paynow">${I("card")}${fail ? "Попробовать снова" : "Оплатить 2 500 драм"}</button></div>`;
   }
   function pickup() {
     const it = IT(), v = V();
@@ -632,30 +1005,60 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
     </div><div class="dock"><button class="cta tap" data-go="s_sent">К моей заявке</button></div>`;
   }
 
-  const R = { search, form, formerr: form, sent, email, delivery, pay, paid, pickup, s_sub: () => status("s_sub"), s_rev: () => status("s_rev"), s_ok: () => status("s_ok"), s_wait: () => status("s_wait"), s_price: () => status("s_price"), s_sent: () => status("s_sent"), s_done: () => status("s_done"), s_rej: () => status("s_rej") };
-  const ORDER = ["search", "item", "form", "formerr", "sent", "email", "s_sub", "s_rev", "s_ok", "pickup", "delivery", "s_wait", "s_price", "pay", "paid", "s_sent", "s_done", "s_rej"];
+  const R = { s_delivered: () => status("s_delivered"), s_dcancel: () => status("s_dcancel"), s_expired: () => status("s_expired"), pay_fail: () => pay(true), s_reopen: () => status("s_reopen"), mylink: myLink, fixmail: fixMail, resend: resendForm, resent: sent, link_bad: linkBad, limit: limitPage, formlimit: form, s_wd: () => status("s_wd"), search, itempage: itemPage, rules: rulesPage, gone: () => gone("item"), gone_submit: () => gone("submit"), gone_page: () => gone("page"), closed: closedPage, venue404, form, formerr: form, sent, email, delivery, pay, paid, pickup, s_sub: () => status("s_sub"), s_rev: () => status("s_rev"), s_ok: () => status("s_ok"), s_wait: () => status("s_wait"), s_price: () => status("s_price"), s_sent: () => status("s_sent"), s_done: () => status("s_done"), s_rej: () => status("s_rej") };
+  const ORDER = ["search", "item", "itempage", "form", "formerr", "sent", "email", "s_sub", "s_rev", "s_ok", "pickup", "delivery", "s_wait", "s_price", "pay", "paid", "s_sent", "s_done", "s_rej", "rules", "gone", "gone_submit", "gone_page", "closed", "venue404", "resend", "mylink", "fixmail", "resent", "link_bad", "limit", "formlimit", "s_wd", "s_reopen", "s_expired", "pay_fail", "s_dcancel", "s_delivered"];
   let current = null;
+  /* system Back (iPhone edge swipe, Android back, the browser's button) — owner's choice A, 2026-12-06: every screen
+     is a step in the history, as each page has its own address on the site, and an open panel is one more step, so
+     Back closes the panel and the page stays. The item card's step carries the item's own address (choice б; here
+     #itempage-…, on the site /i/SEV-…), so a reload or a tab the phone restored shows the same item. A panel closed
+     any other way takes its step back off; going on to another screen leaves it, so Back from there reopens the card. */
+  const H = { pop: false, boot: false };
+  const hset = (replace, state, url) => { const f = replace ? "replaceState" : "pushState"; try { history[f](state, "", url); } catch (err) { try { history[f](state, ""); } catch (e2) { /* history unavailable in this frame */ } } };
+  const itemUrl = () => `#itempage-${st.item}-${st.venue}`;
+  const plainUrl = () => (location.hash ? location.pathname + location.search : undefined);
+  function histStep(name) {
+    if (H.pop) return;
+    // the same screen drawn again (another venue, a re-render) replaces its step instead of adding one
+    const h = history.state, card = name === "item";
+    const same = !!h && h.s === (card ? "search" : name) && (h.p || null) === (card ? "item" : null) && h.i === st.item;
+    if (card) hset(H.boot || same, { s: "search", p: "item", i: st.item }, itemUrl());
+    else hset(H.boot || same, { s: name, i: st.item }, name === "itempage" ? itemUrl() : plainUrl());
+  }
+  function panelStep() { if (!H.pop) hset(false, { ...(history.state || { s: st.screen }), p: "layer" }); }
+  function panelClosed(kind) { if (!H.pop && history.state && history.state.p === kind) history.back(); }
   function show(name, dir) {
+    if (st.closed && (name === "form" || name === "formerr")) name = "closed";
+    if (layer.classList.contains("on")) { const was = H.pop; H.pop = true; closeLayer(); H.pop = was; }
     const prev = current;
     const target = name === "item" ? "search" : name;
-    st.errors = name === "formerr";
+    const formLike = (n) => ["form", "formerr", "formlimit"].includes(n);
+    if (formLike(name) && !formLike(current)) { purgeDrafts(); st.restored = hasDraft() && !st.freshFill; }
+    st.freshFill = false;
+    if (!formLike(name)) st.restored = false;
+    if (name !== "sent") st.fixed = false;
+    if (name === "fixmail" && !st.claim) st.claim = { ...DEMO_CLAIM };
+    st.errors = name === "formerr"; st.resent = name === "resent"; st.limited = name === "formlimit";
+    if (name === "limit" && current !== "limit") st.limitBack = current && current !== "limit" ? current : "search";
     if (name !== "search" && name !== "item") app.style.setProperty("--sbar", "#14161a");
     const html = R[target]();
     app.querySelectorAll(".scr").forEach((s) => s.remove());
     const scr = document.createElement("div");
-    scr.className = "scr" + (prev && prev !== target && target !== "search" ? (dir === "back" ? " back" : " in") : "");
+    scr.className = "scr" + (prev && prev !== target && target !== "search" ? (dir === "back" ? " in-l" : " in") : "");
     scr.innerHTML = html;
     app.insertBefore(scr, app.querySelector(".scrim"));
+    if (scr.querySelector(".bar") && !scr.querySelector(".ifoot")) scr.querySelector(".body, .center")?.insertAdjacentHTML("beforeend", lmFoot);
     current = target;
     if (name === "item") { app.querySelector(".sheet").innerHTML = sheetHTML(); app.querySelector(".sheet").scrollTop = 0; app.classList.add("open"); itemSheet.open(); } else if (typeof itemSheet !== "undefined") { itemSheet.hide(); app.classList.remove("open"); app.querySelector(".scrim").style.opacity = "0"; }
     st.screen = name;
-    if (name === "formerr") setTimeout(() => app.querySelector("#sum")?.focus({ preventScroll: true }), 50);
-    if (st.screen === "sent") tick();
+    if (name === "formerr" || name === "formlimit" || name === "pay_fail") setTimeout(() => app.querySelector("#sum")?.focus({ preventScroll: true }), 50);
+    if (name === "limit") { st.limitUntil = Date.now() + 30000; limitTick(); }
+    if (name === "itempage") wireGallery();
+    histStep(name);
     side();
   }
-  function tick() { clearTimeout(tick.t); if (st.screen !== "sent") return; const b = app.querySelector('[data-a="resend"]'); const left = Math.max(0, Math.ceil((st.resendAt - Date.now()) / 1000)); if (b) { b.disabled = !!left; b.textContent = left ? "Отправить снова можно через " + left + " с" : "Письмо не пришло? Отправить снова"; } if (left) tick.t = setTimeout(tick, 1000); }
 
-  app.innerHTML = SBAR + '<div class="scrim" data-a="close"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="Карточка вещи"></div><div class="layer" id="layer"></div>';
+  app.innerHTML = SBAR + '<div class="scrim" data-a="close"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="Карточка вещи"></div><div class="layer" id="layer"></div><div class="toast" role="status" aria-live="polite"></div>';
 
   /* Sheets: while the finger is down the sheet IS the finger; on release a spring finishes the motion. */
   const REDUCE = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -729,35 +1132,62 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
     return api;
   }
   const itemSheet = makeSheet(app.querySelector(".sheet"), app.querySelector(".scrim"), ".grab, .sph, .shd", {
-    onCloseStart: () => { app.classList.remove("open"); if (st.screen === "item") { st.screen = "search"; side(); } }
+    onCloseStart: () => { app.classList.remove("open"); if (st.screen === "item") { st.screen = "search"; side(); } panelClosed("item"); }
   });
   app.addEventListener("click", (e) => {
-    const b = e.target.closest("[data-go],[data-a],[data-item],[data-cat],[data-zone],[data-focus],[data-pick],[data-expand]"); if (!b || !app.contains(b) || layer.contains(b)) return;
+    const b = e.target.closest("[data-go],[data-a],[data-item],[data-ipage],[data-cat],[data-zone],[data-focus],[data-pick],[data-expand]"); if (!b || !app.contains(b) || layer.contains(b)) return;
     if (b.dataset.pick) { openPicker(b.dataset.pick, b); return; }
     if (b.dataset.expand) { openEditor(b.dataset.expand); return; }
     if (b.dataset.focus) { e.preventDefault(); const el = app.querySelector("#" + b.dataset.focus); el?.focus(); el?.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
     const go = b.dataset.go, a = b.dataset.a;
     if (b.tagName === "SELECT") return;
     if (b.dataset.item) { st.item = b.dataset.item; show("item"); return; }
+    if (b.dataset.ipage) { st.item = b.dataset.ipage; show("itempage"); return; }
     if (b.dataset.cat) { st.cat = st.cat === b.dataset.cat ? null : b.dataset.cat; show("search"); return; }
     if (b.dataset.zone) { st.zone = b.dataset.zone; updateDelivery(); return; }
+    if (go === "form" && (st.screen === "item" || st.screen === "itempage")) st.formBack = st.screen;
+    if (go === "rules") st.rulesBack = st.screen === "item" ? "search" : st.screen;
+    if (go === "fixmail") st.fixBack = st.screen;
+    if (go === "mylink") st.mylinkBack = st.screen === "item" ? "search" : st.screen;
+    if (go === "resend") st.resendBack = st.screen === "resent" || st.screen === "mylink" ? "sent" : st.screen;
     if (go) { const back = ORDER.indexOf(go) < ORDER.indexOf(st.screen); show(go, back ? "back" : ""); return; }
+    if (a === "simall") { st.cat = IT().c; show("search", "back"); return; }
+    if (a === "allitems") { st.cat = null; show("search", "back"); return; }
+    if (a === "sharepanel") { openShare(b); return; }
+    if (a === "viewer") { openViewer(Number(b.dataset.i), b); return; }
+    if (a === "galdot") { const t = app.querySelector("#gal-t"); t?.scrollTo({ left: Number(b.dataset.i) * t.clientWidth, behavior: REDUCE ? "auto" : "smooth" }); return; }
     if (a === "close") { itemSheet.close(); return; }
     if (a === "submit") {
-      const it = IT(), qs = Q[it.c] || Q.other, f = st.form;
+      const it = IT(), qs = Q[it.c] || Q.other, f = draft();
       const miss = ["name", "email", "lost", ...qs.map((q) => q[0])].filter((k) => !String(f[k] || "").trim());
       if (miss.length || !f.ack) { show("formerr"); return; }
-      b.classList.add("loading"); b.innerHTML = '<span class="spin"></span>Отправляем'; st.resendAt = Date.now() + 60000;
+      b.classList.add("loading"); b.innerHTML = '<span class="spin"></span>Отправляем';
+      st.claim = { name: f.name, email: f.email, item: st.item, venue: st.venue }; delete st.drafts[dkey()]; saveDrafts();
       setTimeout(() => show("sent"), 700); return;
     }
-    if (a === "resend") { st.resendAt = Date.now() + 60000; tick(); return; }
     if (a === "pickup") { b.querySelector("small").textContent = "Покажите в бюро номер вещи " + V().pre + "-" + st.item + " и документ с фото."; return; }
     if (a === "share") { b.textContent = "Ссылка для оплаты скопирована"; return; }
     if (a === "paynow") { b.classList.add("loading"); b.innerHTML = '<span class="spin"></span>Оплачиваем'; setTimeout(() => show("paid"), 800); return; }
     if (a === "hours") { openSchedule(b); return; }
+    if (a === "lang") { openLang(b); return; }
     if (a === "route") { b.innerHTML = `${I("pin")}Откроется карта: ${esc(V().addr)}`; return; }
     if (a === "call") { b.innerHTML = `${I("phone")}${V().tel}`; return; }
-    if (a === "withdraw") { b.textContent = "Чтобы отозвать, подтвердите на следующем шаге"; return; }
+    if (a === "withdraw") { openWithdraw(b, b.dataset.k); return; }
+    if (a === "mylinkgo") {
+      const input = app.querySelector("#f-myemail"), val = (input?.value || "").trim(), fl = input?.closest(".fld");
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(val)) { fl?.classList.add("bad"); input?.setAttribute("aria-invalid", "true"); input?.setAttribute("aria-describedby", "e-myemail"); input?.focus(); return; }
+      st.misc.myemail = val; st.resentList = true; st.resentTap = false;
+      b.classList.add("loading"); b.innerHTML = '<span class="spin"></span>Отправляем'; setTimeout(() => show("resent"), 700); return;
+    }
+    if (a === "resendtap") { st.resentList = false; st.resentTap = true; b.classList.add("loading"); b.innerHTML = '<span class="spin"></span>Отправляем'; setTimeout(() => show("resent"), 700); return; }
+    if (a === "fixgo") {
+      const input = app.querySelector("#f-fixmail"), val = (input?.value || "").trim(), fl = input?.closest(".fld");
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(val)) { fl?.classList.add("bad"); input?.setAttribute("aria-invalid", "true"); input?.setAttribute("aria-describedby", "e-fixmail h-fixmail"); input?.focus(); return; }
+      st.claim = { ...who(), venue: st.venue, email: val }; st.misc.fixmail = ""; st.fixed = true;
+      b.classList.add("loading"); b.innerHTML = '<span class="spin"></span>Отправляем'; setTimeout(() => show("sent"), 700); return;
+    }
+    if (a === "cleardraft") { delete st.drafts[dkey()]; saveDrafts(); st.restored = false; show(st.screen === "formerr" ? "form" : st.screen); setTimeout(() => app.querySelector("#f-name")?.focus({ preventScroll: true }), 60); return; }
+    if (a === "retry") { show(st.limitBack); return; }
   });
 
   /* custom picker */
@@ -766,10 +1196,11 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
   function mountLayerSheet(sel, handles, extra) {
     const me = makeSheet(layer.querySelector(sel), layer.querySelector(".dim"), handles, {
       ...extra,
-      onCloseStart: () => { if (cur === me) releaseLayer(); },
+      onCloseStart: () => { if (cur === me) releaseLayer(); panelClosed("layer"); },
       onClosed: () => { if (cur === me) { cur = null; layer.innerHTML = ""; } }
     });
-    cur = me; layer.classList.add("on"); me.open(); return me;
+    app.querySelector(".toast")?.classList.remove("on");
+    cur = me; layer.classList.add("on"); me.open(); panelStep(); return me;
   }
   function pickOptions(kind) {
     if (kind === "country") return COUNTRIES.map(([k, l]) => [k, l]);
@@ -802,6 +1233,19 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
     if (lastTrigger) { lastTrigger.setAttribute("aria-expanded", "false"); suppressFocus = true; lastTrigger.focus({ preventScroll: true }); setTimeout(() => (suppressFocus = false), 60); }
   }
 
+  /* language panel: each language in itself, the current one marked; the choice reopens the same page */
+  function openLang(trigger) {
+    lastTrigger = trigger; trigger.setAttribute("aria-expanded", "true");
+    const opts = LANGS.map(([k, name, here]) => `<button class="pk-o lg-o tap" role="option" data-lang="${k}" aria-selected="${k === "ru"}"><span class="lg-n"><span lang="${k}">${name}</span>${here ? `<small>${here}</small>` : ""}</span>${k === "ru" ? I("check") : ""}</button>`).join("");
+    layer.innerHTML = `<div class="dim" data-pk="close"></div><div class="pk" role="dialog" aria-modal="true" aria-labelledby="lg-t"><div class="grab"></div><div class="pk-h"><h3 id="lg-t">Язык</h3><button class="x tap" data-pk="close" aria-label="Закрыть">${I("x")}</button></div><div class="pk-l"><div role="listbox" aria-labelledby="lg-t" style="display:grid;gap:2px">${opts}</div><p class="hrs-note" style="margin:8px 12px 0">Сайт запомнит выбор в этом браузере.</p></div></div>`;
+    mountLayerSheet(".pk", ".grab, .pk-h", {});
+    requestAnimationFrame(() => layer.querySelector('[aria-selected="true"]')?.focus({ preventScroll: true }));
+  }
+  function toast(text) {
+    const t = app.querySelector(".toast"); clearTimeout(t._t);
+    t.textContent = text; t.classList.add("on");
+    t._t = setTimeout(() => { t.classList.remove("on"); setTimeout(() => { if (!t.classList.contains("on")) t.textContent = ""; }, 250); }, 3800);
+  }
   /* full schedule of the bureau: week with today, holidays; event days and where things go after */
   const WEEKDAYS = ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье"];
   const TODAY_IDX = 2;
@@ -816,6 +1260,65 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
     layer.innerHTML = `<div class="dim" data-pk="close"></div><div class="pk" role="dialog" aria-modal="true" aria-labelledby="hrs-t"><div class="grab"></div><div class="pk-h"><h3 id="hrs-t">Часы работы бюро</h3><button class="x tap" data-pk="close" aria-label="Закрыть">${I("x")}</button></div><div class="pk-l" style="display:block">${`<p class="hrs-note" style="margin:0 18px 10px">${esc(v.place.charAt(0).toUpperCase() + v.place.slice(1))}, ${esc(v.name)}</p>`}${body}<p class="hrs-note">Время ереванское. Перед визитом в праздничные дни лучше позвонить: ${v.tel}.</p></div></div>`;
     mountLayerSheet(".pk", ".grab, .pk-h", {});
     requestAnimationFrame(() => layer.querySelector(".x")?.focus({ preventScroll: true }));
+  }
+  /* share panel: the link, the phone's own share menu, and a QR for opening on another phone */
+  function qrSVG(text) {
+    if (typeof qrcode !== "function") return "QR-код появится, когда страница загрузится с интернетом";
+    const q = qrcode(0, "M"); q.addData(text); q.make();
+    const n = q.getModuleCount(); let d = "";
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c} ${r}h1v1h-1z`;
+    return `<svg viewBox="-3 -3 ${n + 6} ${n + 6}" role="img" aria-label="QR-код ссылки на вещь" shape-rendering="crispEdges"><rect x="-3" y="-3" width="${n + 6}" height="${n + 6}" fill="#fff"/><path d="${d}" fill="#14161a"/></svg>`;
+  }
+  function openShare(trigger) {
+    const it = IT(), v = V();
+    lastTrigger = trigger;
+    layer.innerHTML = `<div class="dim" data-pk="close"></div><div class="pk" role="dialog" aria-modal="true" aria-labelledby="sh-t"><div class="grab"></div><div class="pk-h"><h3 id="sh-t">Поделиться находкой</h3><button class="x tap" data-pk="close" aria-label="Закрыть">${I("x")}</button></div>
+      <div class="pk-l shp">${mini()}
+        <div class="lnk"><span class="lnk-u" id="sh-u">${shareLink()}</span><button class="lnk-b tap" data-sh="copy">${I("copy")}<span>Скопировать</span></button></div>
+        <button class="cta tap" data-sh="send">${I("send")}<span>Отправить в мессенджер</span></button>
+        <div class="qr"><div class="qr-c">${qrSVG(demoLink())}</div><p><b>QR-код</b><small>Наведите камеру другого телефона — на нём откроется эта вещь.</small></p></div>
+        <p class="hrs-note" style="margin:0">По ссылке видно только то, что и так открыто на странице вещи: фото, где нашли и номер.</p>
+        <p class="sr" role="status" id="sh-s"></p></div></div>`;
+    mountLayerSheet(".pk", ".grab, .pk-h", {});
+    requestAnimationFrame(() => layer.querySelector('[data-sh="send"]')?.focus({ preventScroll: true }));
+  }
+  function flash(b, icon, text, said) {
+    const keep = b.innerHTML; clearTimeout(b._t);
+    b.innerHTML = `${I(icon)}<span>${text}</span>`; layer.querySelector("#sh-s").textContent = said;
+    b._t = setTimeout(() => { if (b.isConnected) b.innerHTML = keep; }, 2400);
+  }
+  async function shareAction(kind, b) {
+    if (kind === "copy") {
+      let ok = false;
+      try { await navigator.clipboard.writeText(demoLink()); ok = true; }
+      catch (err) { const ta = document.createElement("textarea"); ta.value = demoLink(); ta.setAttribute("readonly", ""); ta.style.cssText = "position:absolute;left:-9999px"; layer.append(ta); ta.select(); try { ok = document.execCommand("copy"); } catch (e2) { ok = false; } ta.remove(); }
+      if (ok) flash(b, "check", "Скопировано", "Ссылка скопирована");
+      else { const r = document.createRange(); r.selectNodeContents(layer.querySelector("#sh-u")); getSelection().removeAllRanges(); getSelection().addRange(r); flash(b, "copy", "Выделено", "Ссылка выделена, скопируйте её"); }
+      return;
+    }
+    const it = IT(), v = V();
+    const data = { title: it.t, text: `Нашли в ${v.name}: ${it.t.toLowerCase()}, номер ${v.pre}-${it.n}. Если это ваше — откройте ссылку.`, url: demoLink() };
+    if (navigator.share) { try { await navigator.share(data); return; } catch (err) { if (err && err.name === "AbortError") return; } }
+    flash(b, "send", "Откроется меню «Поделиться»", "На телефоне откроется меню «Поделиться»: WhatsApp, Telegram, Viber");
+  }
+  /* full-screen photo: the whole photo uncropped, swipe sideways between photos, swipe down to close */
+  function openViewer(i, trigger) {
+    const it = IT(), v = V(), ph = PHOTOS(it), many = ph.length > 1;
+    lastTrigger = trigger;
+    layer.innerHTML = `<div class="dim" style="background:#000" data-pk="close"></div><div class="vw" role="dialog" aria-modal="true" aria-label="Фото: ${esc(it.t)}">
+      <div class="vw-top"><span class="vw-n">${many ? `<span id="vw-c">${i + 1}</span> из ${ph.length}` : ""}</span><button class="x tap" data-pk="close" aria-label="Закрыть фото">${I("x")}</button></div>
+      <div class="vw-t" id="vw-t">${ph.map((p) => `<div class="vw-p">${photoImg(p, it.t)}</div>`).join("")}</div>
+      ${many ? `<button class="vw-nav prev tap" data-vw="-1" aria-label="Предыдущее фото">${I("back")}</button><button class="vw-nav next tap" data-vw="1" aria-label="Следующее фото">${I("fwd")}</button>` : ""}
+      <div class="vw-cap"><b>${esc(it.t)}</b><span>${v.pre}-${it.n} · ${esc(it.p)}</span></div></div>`;
+    mountLayerSheet(".vw", ".vw-t, .vw-top, .vw-cap", {});
+    const t = layer.querySelector("#vw-t");
+    t.scrollLeft = i * t.clientWidth;
+    t.addEventListener("scroll", () => { const c = layer.querySelector("#vw-c"); if (c) c.textContent = String(Math.round(t.scrollLeft / Math.max(1, t.clientWidth)) + 1); }, { passive: true });
+    requestAnimationFrame(() => layer.querySelector(".vw .x")?.focus({ preventScroll: true }));
+  }
+  function viewerStep(dir) {
+    const t = layer.querySelector("#vw-t"); if (!t) return;
+    t.scrollBy({ left: dir * t.clientWidth, behavior: REDUCE ? "auto" : "smooth" });
   }
   /* full-screen editor for long answers */
   function openEditor(id) {
@@ -833,15 +1336,19 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
   }
   function saveEditor() {
     const id = layer.dataset.for, ta = app.querySelector("#f-" + id), t = layer.querySelector("#ed-ta");
-    if (ta && t) { ta.value = t.value; st.form[id] = t.value; if (t.value.trim()) ta.closest(".fld").classList.remove("bad"); }
+    if (ta && t) { ta.value = t.value; draft()[id] = t.value; draft()._at = Date.now(); saveDrafts(); if (t.value.trim()) ta.closest(".fld").classList.remove("bad"); }
   }
   function closeEditor(save) {
     if (save) saveEditor();
     closeLayer();
   }
   layer.addEventListener("click", (e) => {
-    const b = e.target.closest("[data-pk],[data-opt],[data-ed]"); if (!b) return;
+    const b = e.target.closest("[data-pk],[data-opt],[data-ed],[data-sh],[data-vw],[data-wd],[data-lang]"); if (!b) return;
+    if (b.dataset.lang) { const k = b.dataset.lang; closeLayer(); if (k !== "ru") toast(`На сайте эта же страница откроется ${k === "hy" ? "на армянском" : "на английском"}. В прототипе тексты только на русском.`); return; }
     if (b.dataset.pk === "close") { closeLayer(); return; }
+    if (b.dataset.sh) { shareAction(b.dataset.sh, b); return; }
+    if (b.dataset.wd) { b.classList.add("loading"); b.innerHTML = '<span class="spin"></span>Отзываем'; setTimeout(() => { closeLayer(); show("s_wd"); }, 600); return; }
+    if (b.dataset.vw) { viewerStep(Number(b.dataset.vw)); return; }
     if (b.dataset.ed) { closeEditor(b.dataset.ed === "done"); return; }
     if (b.dataset.opt) {
       if (b.dataset.kind === "country") { st.country = b.dataset.opt; if (st.country !== "AM") st.cityam = ""; }
@@ -853,33 +1360,48 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
   });
   layer.addEventListener("keydown", (e) => {
     if (e.key === "Escape") { e.stopPropagation(); if (layer.dataset.for) closeEditor(true); else closeLayer(); return; }
+    if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && layer.querySelector(".vw")) { e.preventDefault(); viewerStep(e.key === "ArrowRight" ? 1 : -1); return; }
     if ((e.key === "ArrowDown" || e.key === "ArrowUp") && e.target.closest(".pk")) {
       const opts = [...layer.querySelectorAll(".pk-o")]; if (!opts.length) return;
       e.preventDefault(); const i = opts.indexOf(document.activeElement);
       opts[(i + (e.key === "ArrowDown" ? 1 : -1) + opts.length) % opts.length].focus();
     }
   });
+  /* focus that lands half under the sticky bar or the dock: the browser leaves an element already in the scrollport
+     where it is, so nudge it into the clear part (scroll-padding on .scr sets how far) */
+  app.addEventListener("focusin", (e) => {
+    const t = e.target, scr = t.closest(".scr"); if (!scr || t.closest(".bar, .dock")) return;
+    const r = t.getBoundingClientRect(), bar = scr.querySelector(".bar")?.getBoundingClientRect(), dock = scr.querySelector(".dock")?.getBoundingClientRect();
+    if ((bar && r.top < bar.bottom) || (dock && r.bottom > dock.top)) t.scrollIntoView({ block: "nearest" });
+  });
   app.addEventListener("focusin", (e) => {
     if (suppressFocus || st.fsMode !== "device" || !matchMedia("(pointer: coarse)").matches || layer.classList.contains("on")) return;
     if (e.target.matches("[data-ta]")) openEditor(e.target.dataset.ta);
   });
-  app.addEventListener("input", (e) => { const k = e.target.dataset.f; if (!k) return; st.form[k] = e.target.type === "checkbox" ? e.target.checked : e.target.value; if (st.errors) { const fl = e.target.closest(".fld, .check"); if (fl && (e.target.type === "checkbox" ? e.target.checked : e.target.value.trim())) fl.classList.remove("bad"); } });
-  app.addEventListener("change", (e) => { if (e.target.dataset.a === "country") { st.country = e.target.value; updateDelivery(); } if (e.target.dataset.a === "cityam") { st.cityam = e.target.value; app.querySelector("#dc").innerHTML = cityField(); if (st.cityam === "other") app.querySelector("#f-city")?.focus(); } if (e.target.dataset.f === "ack") st.form.ack = e.target.checked; });
+  app.addEventListener("input", (e) => { const k = e.target.dataset.f; if (!k) return; const bag = ["form", "formerr", "formlimit"].includes(st.screen) ? draft() : st.misc; bag[k] = e.target.type === "checkbox" ? e.target.checked : e.target.value; if (bag !== st.misc) { bag._at = Date.now(); saveDrafts(); } if (st.errors) { const fl = e.target.closest(".fld, .check"); if (fl && (e.target.type === "checkbox" ? e.target.checked : e.target.value.trim())) fl.classList.remove("bad"); } });
+  app.addEventListener("change", (e) => { if (e.target.dataset.a === "country") { st.country = e.target.value; updateDelivery(); } if (e.target.dataset.a === "cityam") { st.cityam = e.target.value; app.querySelector("#dc").innerHTML = cityField(); if (st.cityam === "other") app.querySelector("#f-city")?.focus(); } if (e.target.dataset.f === "ack") draft().ack = e.target.checked; draft()._at = Date.now(); saveDrafts(); });
   app.addEventListener("keydown", (e) => { if (e.key === "Escape" && itemSheet.isOpen) itemSheet.close(); });
 
   /* side panels */
-  const vsw = document.getElementById("vsw"), jump = document.getElementById("jump"), note = document.getElementById("note");
+  const vsw = document.getElementById("vsw"), jump = document.getElementById("jump"), note = document.getElementById("note"), ctl = document.getElementById("ctl"), ctlN = document.getElementById("ctl-n");
+  ctl.addEventListener("click", () => { st.closed = !st.closed; show(!st.closed && st.screen === "closed" ? "search" : st.screen); });
   vsw.innerHTML = Object.entries(VENUES).map(([k, v]) => `<button data-v="${k}" aria-pressed="${st.venue === k}"><i style="background:linear-gradient(135deg, ${v.primary}, ${v.accent})"></i>${v.name.replace(/^[^«]+«|»$/g, "")}</button>`).join("");
-  vsw.addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (!b) return; st.venue = b.dataset.v; vsw.querySelectorAll("[data-v]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); theme(); show(st.screen); });
+  vsw.addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (!b) return; st.venue = b.dataset.v; st.closed = false; vsw.querySelectorAll("[data-v]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); theme(); show(st.screen === "closed" ? "search" : st.screen); });
   function side() {
     let g = "";
     jump.innerHTML = SCREENS.map(([k, l, grp]) => { const head = grp !== g ? `<p class="grp">${grp}</p>` : ""; g = grp; return head + `<button data-j="${k}" aria-current="${st.screen === k || (k === "s_price" && st.screen === "paid")}">${l}</button>`; }).join("") + `<button class="fillbtn" data-fill>Заполнить заявку примером</button>`;
+    ctl.hidden = ctlN.hidden = st.venue !== "fest"; ctl.querySelector("[data-closed]").setAttribute("aria-pressed", String(!!st.closed));
     const n = NOTES[st.screen] || NOTES.s_price;
     note.innerHTML = `<h3>${n[0]}</h3><ul>${n[1].map((x) => `<li>${x}</li>`).join("")}</ul><p class="srv">${n[2]}</p>`;
   }
   jump.addEventListener("click", (e) => {
     const b = e.target.closest("[data-j],[data-fill]"); if (!b) return;
-    if (b.dataset.fill !== undefined) { st.form = { ...EXAMPLE, ack: true }; show("form"); return; }
+    if (b.dataset.fill !== undefined) { st.drafts[dkey()] = { ...EXAMPLE, ack: true, _at: Date.now() }; saveDrafts(); st.freshFill = true; st.restored = false; show("form"); return; }
+    if (b.dataset.j === "draft_back") { st.drafts[dkey()] = { ...EXAMPLE, ack: true, _at: Date.now() }; saveDrafts(); show("item"); show("form"); return; }
+    if (b.dataset.j === "resend" && !st.claim) st.claim = { ...DEMO_CLAIM, venue: st.venue };
+    if (b.dataset.j === "lang") { show("search"); setTimeout(() => { openLang(app.querySelector('[data-a="lang"]')); st.screen = "lang"; side(); }, 420); return; }
+    if (b.dataset.j === "wd_panel") { show("s_ok"); setTimeout(() => openWithdraw(app.querySelector('[data-a="withdraw"]'), "s_ok"), 420); return; }
+    if (b.dataset.j === "closed") { st.closed = true; if (st.venue !== "fest") { st.venue = "fest"; vsw.querySelectorAll("[data-v]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.v === "fest"))); theme(); } }
     show(b.dataset.j);
   });
 
@@ -899,7 +1421,21 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && menuSheet && menuSheet.isOpen) closeMenu(); });
   document.getElementById("fsmode").addEventListener("click", (e) => { const b = e.target.closest("[data-fs]"); if (!b) return; st.fsMode = b.dataset.fs; document.querySelectorAll("#fsmode [data-fs]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); });
   const HASH = { status: "s_sub", form: "form", delivery: "delivery", rejected: "s_rej", price: "s_price", search: "search" };
-  theme(); show(HASH[location.hash.slice(1)] || "search");
+  addEventListener("popstate", (e) => {
+    const s = e.state; if (!s) return;
+    H.pop = true;
+    try {
+      // a panel the step does not have closes; the long answer keeps what was typed, as with Esc
+      if (layer.classList.contains("on") && s.p !== "layer") { if (layer.dataset.for) closeEditor(true); else closeLayer(); }
+      if (s.p === "item") { if (!itemSheet.isOpen || st.item !== s.i) { st.item = s.i; show("item"); } return; }
+      if (itemSheet.isOpen) itemSheet.close();
+      const now = st.screen === "item" ? "search" : st.screen;
+      if (s.s !== now) { if (s.i) st.item = s.i; show(s.s, "back"); }
+      // Forward onto a panel's step: the panel is not reopened, so the step becomes the page's own
+      if (s.p === "layer" && !layer.classList.contains("on")) hset(true, { ...s, p: null });
+    } finally { H.pop = false; }
+  });
+  theme(); H.boot = true; show(HM && st.item === HM[1] ? "itempage" : HASH[location.hash.slice(1)] || "search"); H.boot = false;
 })();
 </script>
 
