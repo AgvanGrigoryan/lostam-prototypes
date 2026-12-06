@@ -148,7 +148,11 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .dragging, .dragging * { cursor: grabbing !important; user-select: none; }
 .sph { position: relative; aspect-ratio: 4 / 3; border-radius: 22px; overflow: hidden; background: var(--g-fill); color: var(--g-mut); }
 .sph img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.sph .tag { left: 12px; bottom: 12px; height: 28px; line-height: 28px; font-size: 12.5px; }
+.sph .tag { left: 12px; bottom: 12px; height: 28px; line-height: 28px; font-size: 12.5px; pointer-events: none; }
+/* the card's photo opens every photo full screen; a pull on it still moves the card */
+.sph-b { display: block; width: 100%; height: 100%; cursor: zoom-in; }
+.app .sph-b:focus-visible { outline-offset: -5px; border-radius: 22px; }
+.sheet-more { margin-top: -2px; }
 .shd { display: flex; gap: 12px; align-items: flex-start; margin-top: 16px; }
 .shd h3 { flex: 1; font: 600 22px/1.15 "Geologica", "Noto Sans Armenian", sans-serif; letter-spacing: -0.02em; }
 .x { width: 36px; height: 36px; border-radius: 50%; background: var(--g-fill); display: grid; place-items: center; font-size: 18px; flex: none; }
@@ -552,7 +556,7 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
   const NOTES = {
     lang: ["Выбор языка", ["Кнопка с глобусом и текущим языком — справа вверху на каждой странице гостя: в шапке площадки, в полосе внутренних экранов, на «Странице не найдена» lost.am. Глобус понятен и тому, кто не читает язык страницы.", "Панель снизу: каждый язык написан на нём самом, под ним — на языке страницы; текущий отмечен. Выбор открывает ту же страницу на другом языке.", "Введённое в форме заявки вернёт черновик; в других формах при смене языка оно не сохраняется (решение владельца: язык меняют до того, как начали вводить).", "Слово lost.am ушло из полосы внутренних экранов вниз страницы («Бюро находок работает на lost.am», как на странице площадки), иначе на узком телефоне не помещается название площадки.", "Прототип только на русском: выбор другого языка показывает подсказку."], "Сервер: выбор уже есть (ссылки ?lang=, cookie на год, иначе язык телефона, иначе армянский) — меняется вид: кнопка и панель вместо трёх ссылок, без JavaScript остаются три ссылки."],
     search: ["Страница площадки", ["«Бюро открыто до…» в шапке нажимается — открывается полный график.", "Одним экраном: поиск, категории, дата и фото сразу.", "Нажмите на любую вещь — откроется карточка."], "Сервер: всё уже есть, меняется вид."],
-    item: ["Карточка вещи", ["Панель ведётся пальцем за фото или полоску сверху; смахнуть вниз — закрыть, бросок тоже закрывает.", "Фото крупно, бирка с номером (lost.am), когда и где нашли.", "Главное действие — «Это моя вещь» в цвете площадки.", "Ниже — короткое обещание защиты от lost.am.", "Рядом с крестиком — «Поделиться»: та же панель, что на странице вещи.", "Системный «Назад» (свайп с края на iPhone, кнопка или жест Android, кнопка браузера) закрывает карточку, страница остаётся. Так же закрываются все панели: выбор страны и города, часы работы, «Поделиться», фото, «Отозвать заявку?», «Язык», длинный ответ (текст сохраняется).", "Пока карточка открыта, в адресе — адрес вещи (на сайте /i/SEV-…): после перезагрузки или возврата во вкладку откроется страница этой вещи."], "Сервер: страницы уже есть; при переносе — адрес вещи у карточки в истории браузера и закрытие панелей по «Назад» (общий модуль панелей)."],
+    item: ["Карточка вещи", ["Панель ведётся пальцем за фото или полоску сверху; смахнуть вниз — закрыть, бросок тоже закрывает.", "Фото крупно, бирка с номером (lost.am), когда и где нашли.", "На фото — сколько их («1 / 3»); касание открывает все фото во весь экран, поверх карточки. Остальные фото грузятся только в этот момент, не в поиске.", "«Подробнее о вещи» — страница вещи: где хранится, часы, похожие, там же «Это моя вещь». «Назад» со страницы возвращает в карточку.", "Главное действие — «Это моя вещь» в цвете площадки.", "Ниже — короткое обещание защиты от lost.am.", "Рядом с крестиком — «Поделиться»: та же панель, что на странице вещи.", "Системный «Назад» (свайп с края на iPhone, кнопка или жест Android, кнопка браузера) закрывает карточку, страница остаётся. Так же закрываются все панели: выбор страны и города, часы работы, «Поделиться», фото, «Отозвать заявку?», «Язык», длинный ответ (текст сохраняется).", "Пока карточка открыта, в адресе — адрес вещи (на сайте /i/SEV-…): после перезагрузки или возврата во вкладку откроется страница этой вещи."], "Сервер: страницы уже есть; при переносе — адрес вещи у карточки в истории браузера и закрытие панелей по «Назад» (общий модуль панелей), число фото в данных поиска (адреса фото там уже есть), маленькая копия фото для списка."],
     itempage: ["Вещь по ссылке или QR", ["Сюда ведёт ссылка: друг переслал, площадка выложила находку в соцсетях, бюро само отправило человеку (например, нашли паспорт с именем). Человек приходит без поиска, поэтому всё нужное на одной странице.", "Фото крупно и листаются (у смартфона два — в демо второе это увеличенный фрагмент первого). Касание — фото целиком во весь экран, смахнуть вниз — закрыть.", "Что это, когда и где нашли, описание от бюро; как получить вещь в три шага; где бюро, часы и «Весь график».", "Внизу закреплены «Это моя вещь» и «Поделиться»: ссылка, мессенджер, QR — открыть на другом телефоне.", "Ниже — похожие находки лентой, листаются вбок и не занимают высоту: та же категория, найдены за неделю, сначала ближайшие по дате, до 4. В конце ленты — «Смотреть все»: поиск уже с этой категорией. Если похожих нет, ленты нет. Под ней — все находки площадки."], "Сервер: страница уже есть (GET /items/{id}/: все публичные фото, описание, место, номер) — меняется вид. Новое на сервере — запрос похожих (та же площадка, опубликованные, та же категория, неделя, 4 и общее число) и короткая ссылка с номером, если её выберете. «Вещь уже недоступна» — этап 3. В демо ссылка и QR ведут на этот прототип на телефоне."],
     rules: ["Правила возврата", ["Кто и когда: гость перед заявкой (строка «Правила возврата» над галочкой согласия), со страницы вещи и внизу страницы площадки. Назад — туда, откуда пришёл.", "Сверху «Коротко» — четыре ответа, которые ищут чаще всего: сколько хранят, как забрать и сколько это стоит, как проверяют, есть ли доставка. Берутся из настроек площадки, поэтому у всех площадок выглядят одинаково и не расходятся с часами и доставкой. Срок не указан — строки о сроке нет.", "Ниже — «Дополнительно от бюро»: текст площадки только о том, чего нет в настройках (кто может забрать за владельца, что не хранится, что бывает после срока). Цифры срока, часы, адрес и доставка живут только в настройках — на странице им нечему противоречить. Версия и дата; если правила поменяются, заявка остаётся по версии, с которой гость согласился.", "В конце — телефон бюро для вопросов.", "Текст в демо — пример. На экране сотрудника, где пишут правила, над полем будет показано, что гость уже видит автоматически, с просьбой не повторять, и подсказка, о чём писать. Переключите площадки слева: у «Пульса» нет доставки за границу, у фестиваля срок — дата, а не дни."], "Сервер: страница уже есть (/return-rules/), текст и версии правил — тоже; площадку нельзя запустить без правил, пустой страницы не бывает. Новое: блок «Коротко» из настроек (срок хранения, адрес, часы, доставка по Армении и за границу) и строка «Версия N от даты»."],
     gone: ["404 площадки: ссылка на вещь", ["Одна страница «здесь ничего нет» внутри работающей площадки. По ссылке на вещь её получают все случаи одинаково: вещь отдана, ждёт выдачи, черновик, в архиве, номер другой площадки, такого номера нет, номер в неверном виде. Отличается только номер, который человек сам вписал в ссылку.", "Так перебором номеров нельзя узнать, какие вещи были: ответ всегда один.", "Текст один для всех и мягкий: «её отдали или отложили по чьей-то заявке…», «если вы подавали заявку — её статус на странице заявки». Владелец одобренной заявки не прочтёт тревожное «её уже отдали», а посторонний ничего не узнает.", "Дальше: позвонить в бюро с номером; «Уже подавали заявку?» — открыть по ссылке из письма или «Получить ссылку на мои заявки»; недавние находки и «Смотреть все»."], "Сервер: сейчас отданная/ожидающая вещь — отдельная страница, остальное — голый 404. Будет одна оформленная страница и код 404 для всех случаев (изменение API_SPEC). Ограничение частоты — до поиска вещи, одинаково для настоящих и несуществующих номеров, щедрое (общие адреса мобильных операторов и Wi-Fi площадки)."],
@@ -649,10 +653,11 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
       <footer class="sfoot"><button class="hrs-link tap" data-go="rules">Правила возврата${I("fwd")}</button><p class="ifoot"><span class="gem"></span>Бюро находок работает на lost.am</p></footer></div>`;
   }
   function sheetHTML() {
-    const it = IT(), v = V();
-    return `<div class="grab"></div><div class="sph">${pic(it)}<span class="tag">${v.pre}-${it.n}</span></div><div class="shd"><h3>${esc(it.t)}</h3><button class="x tap" data-a="sharepanel" aria-label="Поделиться">${I("share")}</button><button class="x tap" data-a="close" aria-label="Закрыть">${I("x")}</button></div>
+    const it = IT(), v = V(), n = it.img ? PHOTOS(it).length : 0;
+    const photo = n ? `<button class="sph-b" data-a="viewer" data-i="0" data-drag aria-label="${n > 1 ? `Фото 1 из ${n}` : "Фото"}: открыть во весь экран">${pic(it)}</button><span class="gal-n" aria-hidden="true">${n > 1 ? `<span>1 / ${n}</span>` : ""}${I("expand")}</span>` : pic(it);
+    return `<div class="grab"></div><div class="sph">${photo}<span class="tag">${v.pre}-${it.n}</span></div><div class="shd"><h3>${esc(it.t)}</h3><button class="x tap" data-a="sharepanel" aria-label="Поделиться">${I("share")}</button><button class="x tap" data-a="close" aria-label="Закрыть">${I("x")}</button></div>
       ${it.desc ? `<p class="sdesc">${esc(it.desc)}</p>` : ""}
-      <div class="facts"><div>${I("clock")}${foundL(it)}</div><div>${I("pin")}${esc(it.p)}</div><div>${I("tag")}Номер ${v.pre}-${it.n}</div></div>
+      <div class="facts"><div>${I("clock")}${foundL(it)}</div><div>${I("pin")}${esc(it.p)}</div><div>${I("tag")}Номер ${v.pre}-${it.n}</div><button class="hrs-link tap sheet-more" data-ipage="${it.n}">Подробнее о вещи${I("fwd")}</button></div>
       ${st.closed ? `${closedNote()}<div style="height:10px"></div><button class="cta ghost tap" data-a="call">${I("phone")}Позвонить организатору</button>` : `<button class="cta tap" data-go="form">Это моя вещь</button><button class="hrs-link tap sheet-mylink" data-go="mylink">Уже подали заявку? Получить ссылку${I("fwd")}</button>`}<div style="height:12px"></div>
       <div class="trust"><span class="gem"></span><span><b>Защищено lost.am.</b> Вещь отдадут, только сверив приметы, которые знаете вы. Ваши контакты видит только бюро.</span></div>`;
   }
@@ -1047,7 +1052,10 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
   }
   // the arrow back leads where it always did; when that is the step just before, it is the system Back itself,
   // so the arrow and Back never bounce between two screens
-  function goBack(target) { if (famKey(history.state && history.state.from) === famKey(target)) history.back(); else show(target, "back"); }
+  function goBack(target) {
+    const from = famKey(history.state && history.state.from);
+    if (from === famKey(target) || (target === "search" && from === "item")) history.back(); else show(target, "back");
+  }
   function panelClosed(kind) { if (!H.pop && history.state && history.state.p === kind) history.back(); }
   function show(name, dir) {
     if (st.closed && (name === "form" || name === "formerr")) name = "closed";
@@ -1127,14 +1135,18 @@ body { font: 400 15px/1.5 "Inter", "Noto Sans Armenian", system-ui, sans-serif; 
       hide() { isOpen = false; parked(); }
     };
     el.addEventListener("pointerdown", (e) => {
-      if (!isOpen || e.button !== 0 || !e.target.closest(handleSel) || e.target.closest("button, input, textarea, a")) return;
+      const ctl = e.target.closest("button, input, textarea, a");
+      if (!isOpen || e.button !== 0 || !e.target.closest(handleSel) || (ctl && !ctl.hasAttribute("data-drag"))) return;
       stop(); h = el.offsetHeight;
       drag = { id: e.pointerId, off: e.clientY - y, sy: e.clientY, pts: [[e.clientY, e.timeStamp]], moved: false };
-      try { el.setPointerCapture(e.pointerId); } catch (err) { /* pointer already released */ }
     });
     el.addEventListener("pointermove", (e) => {
       if (!drag || e.pointerId !== drag.id) return;
-      if (!drag.moved) { if (Math.abs(e.clientY - drag.sy) < 4) return; drag.moved = true; el.classList.add("dragging"); }
+      if (!drag.moved) {
+        if (Math.abs(e.clientY - drag.sy) < 4) return;
+        drag.moved = true; el.classList.add("dragging");
+        try { el.setPointerCapture(e.pointerId); } catch (err) { /* pointer already released */ }
+      }
       let ny = e.clientY - drag.off;
       if (ny < 0) { const o = -ny; ny = -(o * 0.55 * 120) / (120 + 0.55 * o); }
       set(ny);
